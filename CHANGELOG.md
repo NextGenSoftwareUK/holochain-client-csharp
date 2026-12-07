@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- **Requests from several threads at once no longer get mixed up.** The request tables were plain dictionaries, so under load a reply could be taken for another request's ("unexpected 'ok' response"), throw "The given key was not present in the dictionary", or leave its caller waiting. They are now `ConcurrentLookup` (thread-safe); protected members `_requestTypeLookup`, `_pendingRequests`, `GetItemFromCache` and `TrackPendingCall` use it.
+- **`DumpNetworkStatsAsync` fills `NetworkStats`** (it was empty: Holochain 0.7 nests the figures under `transport_stats`), on the app client too.
+
 ## v4.6.0 - 2026-11-01
 
 Every HoloNET package is now released together at one version, in four conductor variants, with project templates.

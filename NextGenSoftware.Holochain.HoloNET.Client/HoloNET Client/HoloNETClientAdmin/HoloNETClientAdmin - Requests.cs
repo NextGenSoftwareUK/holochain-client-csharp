@@ -1580,7 +1580,7 @@ namespace NextGenSoftware.Holochain.HoloNET.Client
             throw new ArgumentException("A .happ path is required to install an app.", nameof(hAppPath));
         }
 
-        Dictionary<string, string> _installingAppId = new Dictionary<string, string>();
+        ConcurrentLookup<string> _installingAppId = new ConcurrentLookup<string>();
 
         private void InstallAppInternal(string agentKey, string installedAppId, string hAppPath = null, AppBundle appBundle = null, Dictionary<string, byte[]> membraneProofs = null, string network_seed = null, string id = null)
         {
@@ -1999,7 +1999,7 @@ namespace NextGenSoftware.Holochain.HoloNET.Client
             return RunSync(mode => GetCompatibleCellsAsync(dnaHash, mode, id));
         }
 
-        private async Task<T> CallFunctionAsync<T>(HoloNETRequestType requestType, string holochainConductorFunctionName, dynamic holoNETDataDetailed, Dictionary<string, TaskCompletionSource<T>> _taskCompletionCallBack, string eventCallBackName, ConductorResponseCallBackMode conductorResponseCallBackMode = ConductorResponseCallBackMode.WaitForHolochainConductorResponse, string id = null) where T : HoloNETDataReceivedBaseEventArgs, new()
+        private async Task<T> CallFunctionAsync<T>(HoloNETRequestType requestType, string holochainConductorFunctionName, dynamic holoNETDataDetailed, ConcurrentLookup<TaskCompletionSource<T>> _taskCompletionCallBack, string eventCallBackName, ConductorResponseCallBackMode conductorResponseCallBackMode = ConductorResponseCallBackMode.WaitForHolochainConductorResponse, string id = null) where T : HoloNETDataReceivedBaseEventArgs, new()
         {
             HoloNETData holoNETData = new HoloNETData()
             {

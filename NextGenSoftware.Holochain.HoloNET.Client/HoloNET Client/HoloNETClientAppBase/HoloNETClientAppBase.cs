@@ -52,31 +52,31 @@ namespace NextGenSoftware.Holochain.HoloNET.Client
         private bool _getAgentPubKeyAndDnaHashFromConductor;
         private bool _automaticallyAttemptToGetFromSandboxIfConductorFails;
         private bool _updateDnaHashAndAgentPubKey = true;
-        private Dictionary<string, string> _roleLookup = new Dictionary<string, string>();
-        private Dictionary<string, string> _zomeLookup = new Dictionary<string, string>();
-        private Dictionary<string, string> _funcLookup = new Dictionary<string, string>();
-        private Dictionary<string, Type> _entryDataObjectTypeLookup = new Dictionary<string, Type>();
-        private Dictionary<string, dynamic> _entryDataObjectLookup = new Dictionary<string, dynamic>();
-        private Dictionary<string, ZomeFunctionCallBack> _callbackLookup = new Dictionary<string, ZomeFunctionCallBack>();
-        private Dictionary<string, ZomeFunctionCallBackEventArgs> _zomeReturnDataLookup = new Dictionary<string, ZomeFunctionCallBackEventArgs>();
-        private Dictionary<string, bool> _cacheZomeReturnDataLookup = new Dictionary<string, bool>();
-        private Dictionary<string, TaskCompletionSource<AgentPubKeyDnaHash>> _taskCompletionAgentPubKeyAndDnaHashRetrieved = new Dictionary<string, TaskCompletionSource<AgentPubKeyDnaHash>>();
-        private Dictionary<string, TaskCompletionSource<AppInfoCallBackEventArgs>> _taskCompletionAppInfoRetrieved = new Dictionary<string, TaskCompletionSource<AppInfoCallBackEventArgs>>();
-        private Dictionary<string, TaskCompletionSource<ZomeFunctionCallBackEventArgs>> _taskCompletionZomeCallBack = new Dictionary<string, TaskCompletionSource<ZomeFunctionCallBackEventArgs>>();
-        private Dictionary<string, PropertyInfo[]> _dictPropertyInfos = new Dictionary<string, PropertyInfo[]>();
+        private ConcurrentLookup<string> _roleLookup = new ConcurrentLookup<string>();
+        private ConcurrentLookup<string> _zomeLookup = new ConcurrentLookup<string>();
+        private ConcurrentLookup<string> _funcLookup = new ConcurrentLookup<string>();
+        private ConcurrentLookup<Type> _entryDataObjectTypeLookup = new ConcurrentLookup<Type>();
+        private ConcurrentLookup<dynamic> _entryDataObjectLookup = new ConcurrentLookup<dynamic>();
+        private ConcurrentLookup<ZomeFunctionCallBack> _callbackLookup = new ConcurrentLookup<ZomeFunctionCallBack>();
+        private ConcurrentLookup<ZomeFunctionCallBackEventArgs> _zomeReturnDataLookup = new ConcurrentLookup<ZomeFunctionCallBackEventArgs>();
+        private ConcurrentLookup<bool> _cacheZomeReturnDataLookup = new ConcurrentLookup<bool>();
+        private ConcurrentLookup<TaskCompletionSource<AgentPubKeyDnaHash>> _taskCompletionAgentPubKeyAndDnaHashRetrieved = new ConcurrentLookup<TaskCompletionSource<AgentPubKeyDnaHash>>();
+        private ConcurrentLookup<TaskCompletionSource<AppInfoCallBackEventArgs>> _taskCompletionAppInfoRetrieved = new ConcurrentLookup<TaskCompletionSource<AppInfoCallBackEventArgs>>();
+        private ConcurrentLookup<TaskCompletionSource<ZomeFunctionCallBackEventArgs>> _taskCompletionZomeCallBack = new ConcurrentLookup<TaskCompletionSource<ZomeFunctionCallBackEventArgs>>();
+        private ConcurrentLookup<PropertyInfo[]> _dictPropertyInfos = new ConcurrentLookup<PropertyInfo[]>();
         private TaskCompletionSource<ReadyForZomeCallsEventArgs> _taskCompletionReadyForZomeCalls = new TaskCompletionSource<ReadyForZomeCallsEventArgs>(TaskCreationOptions.RunContinuationsAsynchronously);
 
         // New in Holochain 0.7.0 - App API.
-        private Dictionary<string, TaskCompletionSource<CloneCellCreatedCallBackEventArgs>> _taskCompletionCloneCellCreatedCallBack = new Dictionary<string, TaskCompletionSource<CloneCellCreatedCallBackEventArgs>>();
-        private Dictionary<string, TaskCompletionSource<CloneCellEnabledCallBackEventArgs>> _taskCompletionCloneCellEnabledCallBack = new Dictionary<string, TaskCompletionSource<CloneCellEnabledCallBackEventArgs>>();
-        private Dictionary<string, TaskCompletionSource<CloneCellDisabledCallBackEventArgs>> _taskCompletionCloneCellDisabledCallBack = new Dictionary<string, TaskCompletionSource<CloneCellDisabledCallBackEventArgs>>();
-        private Dictionary<string, TaskCompletionSource<CountersigningSessionStateReturnedCallBackEventArgs>> _taskCompletionCountersigningSessionStateReturnedCallBack = new Dictionary<string, TaskCompletionSource<CountersigningSessionStateReturnedCallBackEventArgs>>();
-        private Dictionary<string, TaskCompletionSource<CountersigningSessionAbandonedCallBackEventArgs>> _taskCompletionCountersigningSessionAbandonedCallBack = new Dictionary<string, TaskCompletionSource<CountersigningSessionAbandonedCallBackEventArgs>>();
-        private Dictionary<string, TaskCompletionSource<PublishCountersigningSessionTriggeredCallBackEventArgs>> _taskCompletionPublishCountersigningSessionTriggeredCallBack = new Dictionary<string, TaskCompletionSource<PublishCountersigningSessionTriggeredCallBackEventArgs>>();
-        private Dictionary<string, TaskCompletionSource<WasmHostFunctionsListedCallBackEventArgs>> _taskCompletionWasmHostFunctionsListedCallBack = new Dictionary<string, TaskCompletionSource<WasmHostFunctionsListedCallBackEventArgs>>();
-        private Dictionary<string, TaskCompletionSource<MemproofsProvidedCallBackEventArgs>> _taskCompletionMemproofsProvidedCallBack = new Dictionary<string, TaskCompletionSource<MemproofsProvidedCallBackEventArgs>>();
-        private Dictionary<string, TaskCompletionSource<AppPeerMetaInfoReturnedCallBackEventArgs>> _taskCompletionAppPeerMetaInfoReturnedCallBack = new Dictionary<string, TaskCompletionSource<AppPeerMetaInfoReturnedCallBackEventArgs>>();
-        private Dictionary<string, TaskCompletionSource<AppOpTimingsDumpedCallBackEventArgs>> _taskCompletionAppOpTimingsDumpedCallBack = new Dictionary<string, TaskCompletionSource<AppOpTimingsDumpedCallBackEventArgs>>();
+        private ConcurrentLookup<TaskCompletionSource<CloneCellCreatedCallBackEventArgs>> _taskCompletionCloneCellCreatedCallBack = new ConcurrentLookup<TaskCompletionSource<CloneCellCreatedCallBackEventArgs>>();
+        private ConcurrentLookup<TaskCompletionSource<CloneCellEnabledCallBackEventArgs>> _taskCompletionCloneCellEnabledCallBack = new ConcurrentLookup<TaskCompletionSource<CloneCellEnabledCallBackEventArgs>>();
+        private ConcurrentLookup<TaskCompletionSource<CloneCellDisabledCallBackEventArgs>> _taskCompletionCloneCellDisabledCallBack = new ConcurrentLookup<TaskCompletionSource<CloneCellDisabledCallBackEventArgs>>();
+        private ConcurrentLookup<TaskCompletionSource<CountersigningSessionStateReturnedCallBackEventArgs>> _taskCompletionCountersigningSessionStateReturnedCallBack = new ConcurrentLookup<TaskCompletionSource<CountersigningSessionStateReturnedCallBackEventArgs>>();
+        private ConcurrentLookup<TaskCompletionSource<CountersigningSessionAbandonedCallBackEventArgs>> _taskCompletionCountersigningSessionAbandonedCallBack = new ConcurrentLookup<TaskCompletionSource<CountersigningSessionAbandonedCallBackEventArgs>>();
+        private ConcurrentLookup<TaskCompletionSource<PublishCountersigningSessionTriggeredCallBackEventArgs>> _taskCompletionPublishCountersigningSessionTriggeredCallBack = new ConcurrentLookup<TaskCompletionSource<PublishCountersigningSessionTriggeredCallBackEventArgs>>();
+        private ConcurrentLookup<TaskCompletionSource<WasmHostFunctionsListedCallBackEventArgs>> _taskCompletionWasmHostFunctionsListedCallBack = new ConcurrentLookup<TaskCompletionSource<WasmHostFunctionsListedCallBackEventArgs>>();
+        private ConcurrentLookup<TaskCompletionSource<MemproofsProvidedCallBackEventArgs>> _taskCompletionMemproofsProvidedCallBack = new ConcurrentLookup<TaskCompletionSource<MemproofsProvidedCallBackEventArgs>>();
+        private ConcurrentLookup<TaskCompletionSource<AppPeerMetaInfoReturnedCallBackEventArgs>> _taskCompletionAppPeerMetaInfoReturnedCallBack = new ConcurrentLookup<TaskCompletionSource<AppPeerMetaInfoReturnedCallBackEventArgs>>();
+        private ConcurrentLookup<TaskCompletionSource<AppOpTimingsDumpedCallBackEventArgs>> _taskCompletionAppOpTimingsDumpedCallBack = new ConcurrentLookup<TaskCompletionSource<AppOpTimingsDumpedCallBackEventArgs>>();
 
         public AppInfo CachedAppInfo { get; set; }
 
@@ -179,17 +179,17 @@ namespace NextGenSoftware.Holochain.HoloNET.Client
         public event AppNetworkStatsDumpedCallBack OnNetworkStatsDumpedCallBack;
         public delegate void AppEnabledViaAppInterfaceCallBack(object sender, AppEnabledViaAppInterfaceCallBackEventArgs e);
         public event AppEnabledViaAppInterfaceCallBack OnAppEnabledCallBack;
-        private Dictionary<string, TaskCompletionSource<AgentInfoReturnedCallBackEventArgs>> _taskCompletionAgentInfoReturnedCallBack = new Dictionary<string, TaskCompletionSource<AgentInfoReturnedCallBackEventArgs>>();
-        private Dictionary<string, TaskCompletionSource<NetworkMetricsDumpedCallBackEventArgs>> _taskCompletionNetworkMetricsDumpedCallBack = new Dictionary<string, TaskCompletionSource<NetworkMetricsDumpedCallBackEventArgs>>();
-        private Dictionary<string, TaskCompletionSource<NetworkStatsDumpedCallBackEventArgs>> _taskCompletionNetworkStatsDumpedCallBack = new Dictionary<string, TaskCompletionSource<NetworkStatsDumpedCallBackEventArgs>>();
-        private Dictionary<string, TaskCompletionSource<AppEnabledViaAppInterfaceCallBackEventArgs>> _taskCompletionAppEnabledCallBack = new Dictionary<string, TaskCompletionSource<AppEnabledViaAppInterfaceCallBackEventArgs>>();
+        private ConcurrentLookup<TaskCompletionSource<AgentInfoReturnedCallBackEventArgs>> _taskCompletionAgentInfoReturnedCallBack = new ConcurrentLookup<TaskCompletionSource<AgentInfoReturnedCallBackEventArgs>>();
+        private ConcurrentLookup<TaskCompletionSource<NetworkMetricsDumpedCallBackEventArgs>> _taskCompletionNetworkMetricsDumpedCallBack = new ConcurrentLookup<TaskCompletionSource<NetworkMetricsDumpedCallBackEventArgs>>();
+        private ConcurrentLookup<TaskCompletionSource<NetworkStatsDumpedCallBackEventArgs>> _taskCompletionNetworkStatsDumpedCallBack = new ConcurrentLookup<TaskCompletionSource<NetworkStatsDumpedCallBackEventArgs>>();
+        private ConcurrentLookup<TaskCompletionSource<AppEnabledViaAppInterfaceCallBackEventArgs>> _taskCompletionAppEnabledCallBack = new ConcurrentLookup<TaskCompletionSource<AppEnabledViaAppInterfaceCallBackEventArgs>>();
 
         public delegate void DirectSignalSentCallBack(object sender, DirectSignalSentCallBackEventArgs e);
         public event DirectSignalSentCallBack OnDirectSignalSentCallBack;
         public delegate void DirectSignalCapabilityGrantedCallBack(object sender, DirectSignalCapabilityGrantedCallBackEventArgs e);
         public event DirectSignalCapabilityGrantedCallBack OnDirectSignalCapabilityGrantedCallBack;
-        private Dictionary<string, TaskCompletionSource<DirectSignalSentCallBackEventArgs>> _taskCompletionDirectSignalSentCallBack = new Dictionary<string, TaskCompletionSource<DirectSignalSentCallBackEventArgs>>();
-        private Dictionary<string, TaskCompletionSource<DirectSignalCapabilityGrantedCallBackEventArgs>> _taskCompletionDirectSignalCapabilityGrantedCallBack = new Dictionary<string, TaskCompletionSource<DirectSignalCapabilityGrantedCallBackEventArgs>>();
+        private ConcurrentLookup<TaskCompletionSource<DirectSignalSentCallBackEventArgs>> _taskCompletionDirectSignalSentCallBack = new ConcurrentLookup<TaskCompletionSource<DirectSignalSentCallBackEventArgs>>();
+        private ConcurrentLookup<TaskCompletionSource<DirectSignalCapabilityGrantedCallBackEventArgs>> _taskCompletionDirectSignalCapabilityGrantedCallBack = new ConcurrentLookup<TaskCompletionSource<DirectSignalCapabilityGrantedCallBackEventArgs>>();
 
         public delegate void WasmHostFunctionsListedCallBack(object sender, WasmHostFunctionsListedCallBackEventArgs e);
 
@@ -501,7 +501,7 @@ namespace NextGenSoftware.Holochain.HoloNET.Client
 
                     // _zomeLookup[id] threw for pending non-zome requests, which skipped base.WebSocket_OnDisconnected (so
                     // waiting calls and a waiting DisconnectAsync never completed).
-                    foreach (string id in _pendingRequests)
+                    foreach (string id in _pendingRequests.Keys)
                         //requests = string.Concat(requests, ", id: ", id, "| zome: ", _zomeLookup[id], "| function: ", _funcLookup[id]);
                         requests = string.Concat(requests, ", id: ", id, "| zome: ", GetItemFromCache(id, _zomeLookup), "| function: ", GetItemFromCache(id, _funcLookup));
 

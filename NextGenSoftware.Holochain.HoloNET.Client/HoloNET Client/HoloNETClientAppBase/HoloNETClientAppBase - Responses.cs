@@ -271,7 +271,11 @@ namespace NextGenSoftware.Holochain.HoloNET.Client
                         case HoloNETResponseType.AppNetworkStatsDumped:
                             {
                                 var args = DecodeUnit<NetworkStatsDumpedCallBackEventArgs>(response, dataReceivedEventArgs, HoloNETResponseType.AppNetworkStatsDumped, "APP: NETWORK STATS DUMPED");
-                                try { args.NetworkStatsDumpJSON = DeserializeResponseValueAsJson(response.data); }
+                                try
+                                {
+                                    args.NetworkStatsDumpJSON = DeserializeResponseValueAsJson(response.data);
+                                    args.NetworkStats = DumpNetworkStatsResponse.Parse(args.NetworkStatsDumpJSON);
+                                }
                                 catch (Exception ex) { HandleError(args, $"An unknown error occurred decoding app network stats. Reason: {ex}"); }
                                 RaiseAppEvent(args, OnNetworkStatsDumpedCallBack, _taskCompletionNetworkStatsDumpedCallBack, "AppNetworkStatsDumped");
                             }
@@ -888,7 +892,7 @@ namespace NextGenSoftware.Holochain.HoloNET.Client
         }
 
         /// <summary>Logs, raises <paramref name="handler"/> and completes the awaiting call for <paramref name="args"/>.Id.</summary>
-        private void RaiseAppEvent<T>(T args, Delegate handler, Dictionary<string, TaskCompletionSource<T>> completions, string name) where T : HoloNETDataReceivedBaseEventArgs
+        private void RaiseAppEvent<T>(T args, Delegate handler, ConcurrentLookup<TaskCompletionSource<T>> completions, string name) where T : HoloNETDataReceivedBaseEventArgs
         {
             LogEvent(name, args);
             handler?.DynamicInvoke(this, args);
