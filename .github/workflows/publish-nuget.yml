@@ -18,12 +18,13 @@ jobs:
 
       - name: Initialise private submodules
         # The PAT is used only here, as a one-shot git config on the command line, so it is never written to
-        # .git/config and is not available to the build, pack and push steps below.
+        # .git/config and is not available to the build, pack and push steps below. credential.helper is emptied so the
+        # runner's credential manager does not store the token either.
         shell: pwsh
         env:
           PRIVATE_SUBMODULE_PAT: ${{ secrets.PRIVATE_SUBMODULE_PAT }}
         run: |
-          git -c "url.https://x-access-token:$env:PRIVATE_SUBMODULE_PAT@github.com/.insteadOf=https://github.com/" submodule update --init --recursive
+          git -c credential.helper= -c "url.https://x-access-token:$env:PRIVATE_SUBMODULE_PAT@github.com/.insteadOf=https://github.com/" submodule update --init --recursive
           if ($LASTEXITCODE -ne 0) { exit 1 }
 
       - name: Checkout NextGenSoftware-Libraries
@@ -47,13 +48,6 @@ jobs:
         with:
           dotnet-version: '10.x'
 
-      - name: Verify bundled Holochain binaries against the SHA-256 manifest
-        # The Embedded packages ship these executables and auto-start them, so refuse to pack a changed binary.
-        shell: pwsh
-        run: |
-          python scripts/verify_holochain_binaries.py
-          if ($LASTEXITCODE -ne 0) { exit 1 }
-
       - name: Build all projects
         shell: pwsh
         run: |
@@ -72,6 +66,14 @@ jobs:
             if ($LASTEXITCODE -ne 0) { $failed++; Write-Host "BUILD FAILED: $proj" }
           }
           if ($failed -gt 0) { exit 1 }
+
+      - name: Verify bundled Holochain binaries against the SHA-256 manifest
+        # The Embedded packages ship these executables and auto-start them, so refuse to pack a changed binary. This runs
+        # after the build (and its NuGet restore) and right before pack, so a binary changed during the build is caught.
+        shell: pwsh
+        run: |
+          python scripts/verify_holochain_binaries.py
+          if ($LASTEXITCODE -ne 0) { exit 1 }
 
       - name: Pack all packages
         shell: pwsh
