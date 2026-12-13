@@ -1,0 +1,60 @@
+{
+  "description": "SHA-256 manifest of the Holochain conductor executables committed to this repository and bundled into the .Embedded NuGet packages. scripts/verify_holochain_binaries.py checks every committed hc/holochain executable against it in CI and before the Embedded packages are packed. To change a binary: replace the file, update sha256 here in the same commit, and have a second person confirm the build provenance.",
+  "provenance": "Upstream Holochain does not publish Windows executables on its GitHub releases page, so these were built from the tagged upstream source. The upstream tag and commit below name the source each binary corresponds to. Build date, toolchain and builder were not recorded when the binaries were committed (45ac7839, 2026-10-15); the repository owner should record them here, or replace the binaries with a pinned, verifiable build produced in CI.",
+  "binaries": [
+    {
+      "path": "NextGenSoftware.Holochain.HoloNET.Client/Resources/holochain.exe",
+      "tool": "holochain",
+      "version": "0.7.1",
+      "sha256": "59261119a3ad3e51cd33d996be3110d39a5c4d1cc7c34c173a28efec137bb5b1",
+      "upstreamRelease": "https://github.com/holochain/holochain/releases/tag/holochain-0.7.1",
+      "upstreamTag": "holochain-0.7.1",
+      "upstreamCommit": "fdaa678786cd5618c36a7290aad69a5f1511d8a9"
+    },
+    {
+      "path": "NextGenSoftware.Holochain.HoloNET.Client/Resources/hc.exe",
+      "tool": "hc",
+      "version": "0.7.1",
+      "sha256": "7b00c9515e9de6af0f5ba0f2ae5b37f27090169de5fa42af0184913129873c42",
+      "upstreamRelease": "https://github.com/holochain/holochain/releases/tag/holochain-0.7.1",
+      "upstreamTag": "holochain-0.7.1",
+      "upstreamCommit": "fdaa678786cd5618c36a7290aad69a5f1511d8a9"
+    },
+    {
+      "path": "NextGenSoftware.Holochain.HoloNET.Client/Resources/holochain-0.7.0.exe",
+      "tool": "holochain",
+      "version": "0.7.0",
+      "sha256": "5d9bd8cf28c45645158d56198cfec38d04ac4cf620ba89ca37db2f7c46d7b3d2",
+      "upstreamRelease": "https://github.com/holochain/holochain/releases/tag/holochain-0.7.0",
+      "upstreamTag": "holochain-0.7.0",
+      "upstreamCommit": "84cdce7d4df17b95189324d5cecc3f1bfd5db30f"
+    },
+    {
+      "path": "NextGenSoftware.Holochain.HoloNET.Client/Resources/hc-0.7.0.exe",
+      "tool": "hc",
+      "version": "0.7.0",
+      "sha256": "643ed26e84a7ae72a454bd78b9427b50883fb1306406ba7b5fa4857c61c6b322",
+      "upstreamRelease": "https://github.com/holochain/holochain/releases/tag/holochain-0.7.0",
+      "upstreamTag": "holochain-0.7.0",
+      "upstreamCommit": "84cdce7d4df17b95189324d5cecc3f1bfd5db30f"
+    },
+    {
+      "path": "NextGenSoftware.Holochain.HoloNET.Templates.MAUI/Resources/Raw/holochain.exe",
+      "tool": "holochain",
+      "version": "0.7.0",
+      "sha256": "5d9bd8cf28c45645158d56198cfec38d04ac4cf620ba89ca37db2f7c46d7b3d2",
+      "upstreamRelease": "https://github.com/holochain/holochain/releases/tag/holochain-0.7.0",
+      "upstreamTag": "holochain-0.7.0",
+      "upstreamCommit": "84cdce7d4df17b95189324d5cecc3f1bfd5db30f"
+    },
+    {
+      "path": "UnoApp/UnoApp.Mobile/Android/Resources/holochain.exe",
+      "tool": "holochain",
+      "version": "0.7.0",
+      "sha256": "5d9bd8cf28c45645158d56198cfec38d04ac4cf620ba89ca37db2f7c46d7b3d2",
+      "upstreamRelease": "https://github.com/holochain/holochain/releases/tag/holochain-0.7.0",
+      "upstreamTag": "holochain-0.7.0",
+      "upstreamCommit": "84cdce7d4df17b95189324d5cecc3f1bfd5db30f"
+    }
+  ]
+}
