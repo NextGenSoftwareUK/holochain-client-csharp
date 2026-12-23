@@ -130,7 +130,7 @@ namespace NextGenSoftware.Holochain.HoloNET.Client
                                 }
 
                                 result.IsAppEnabled = true;
-                                result.ZomeCallCapabilityGrantedResult = await AuthorizeSigningCredentialsAndGrantZomeCallCapabilityAsync(result.AppInstalledResult.CellId, capGrantAccessType, grantedFunctionsType, grantedFunctions);
+                                result.ZomeCallCapabilityGrantedResult = await AuthorizeWhenCellRunningAsync(result.AppInstalledResult.CellId, capGrantAccessType, grantedFunctionsType, grantedFunctions);
 
                                 if (result.ZomeCallCapabilityGrantedResult != null && !result.ZomeCallCapabilityGrantedResult.IsError)
                                 {
@@ -141,7 +141,7 @@ namespace NextGenSoftware.Holochain.HoloNET.Client
                                     }
 
                                     result.IsAppSigned = true;
-                                    result.AppInterfaceAttachedResult = await AttachAppInterfaceAsync();
+                                    result.AppInterfaceAttachedResult = await GetOrAttachAppInterfaceAsync(hAppId);
 
                                     if (result.AppInterfaceAttachedResult != null && !result.AppInterfaceAttachedResult.IsError)
                                     {
@@ -179,6 +179,23 @@ namespace NextGenSoftware.Holochain.HoloNET.Client
             return result;
         }
 
+        /// <summary>
+        /// A conductor that already has the app installed (a restart, or a previous run's data folder) enables it before its cells have started, so the first
+        /// signing request can answer CellNotRunning. That is temporary: ask again for a few seconds before reporting an error.
+        /// </summary>
+        private async Task<ZomeCallCapabilityGrantedCallBackEventArgs> AuthorizeWhenCellRunningAsync(byte[][] cellId, CapGrantAccessType capGrantAccessType, GrantedFunctionsType grantedFunctionsType, List<(string, string)> grantedFunctions)
+        {
+            var granted = await AuthorizeSigningCredentialsAndGrantZomeCallCapabilityAsync(cellId, capGrantAccessType, grantedFunctionsType, grantedFunctions);
+
+            for (int attempt = 0; attempt < 40 && granted != null && granted.IsError && granted.Message != null && granted.Message.Contains("CellNotRunning"); attempt++)
+            {
+                await Task.Delay(250);
+                granted = await AuthorizeSigningCredentialsAndGrantZomeCallCapabilityAsync(cellId, capGrantAccessType, grantedFunctionsType, grantedFunctions);
+            }
+
+            return granted;
+        }
+
         /// <summary>Enables an already installed app, signs credentials for its cell and attaches an app interface (the steps after install).</summary>
         private async Task EnableSignAndAttachInstalledHappAsync(InstallEnableSignAndAttachHappEventArgs result, string hAppId, CapGrantAccessType capGrantAccessType, GrantedFunctionsType grantedFunctionsType, List<(string, string)> grantedFunctions, bool log, Action<string, LogType> loggingFunction)
         {
@@ -191,7 +208,7 @@ namespace NextGenSoftware.Holochain.HoloNET.Client
             }
 
             result.IsAppEnabled = true;
-            result.ZomeCallCapabilityGrantedResult = await AuthorizeSigningCredentialsAndGrantZomeCallCapabilityAsync(result.CellId, capGrantAccessType, grantedFunctionsType, grantedFunctions);
+            result.ZomeCallCapabilityGrantedResult = await AuthorizeWhenCellRunningAsync(result.CellId, capGrantAccessType, grantedFunctionsType, grantedFunctions);
 
             if (result.ZomeCallCapabilityGrantedResult == null || result.ZomeCallCapabilityGrantedResult.IsError)
             {
@@ -200,7 +217,7 @@ namespace NextGenSoftware.Holochain.HoloNET.Client
             }
 
             result.IsAppSigned = true;
-            result.AppInterfaceAttachedResult = await AttachAppInterfaceAsync();
+            result.AppInterfaceAttachedResult = await GetOrAttachAppInterfaceAsync(hAppId);
 
             if (result.AppInterfaceAttachedResult == null || result.AppInterfaceAttachedResult.IsError)
             {
@@ -272,7 +289,17 @@ namespace NextGenSoftware.Holochain.HoloNET.Client
                         AutoShutdownHolochainConductor = false,
                         AgentPubKey = result.AgentPubKey,
                         DnaHash = result.DnaHash,
-                        AppAuthenticationToken = tokenResult.TokenIssued.token
+                        AppAuthenticationToken = tokenResult.TokenIssued.token,
+
+                        // The app client logs the way the admin client was told to (it used to always log to the console
+                        // and file with the defaults, whatever the admin client's settings said).
+                        LogToConsole = HoloNETDNA.LogToConsole,
+                        LogToFile = HoloNETDNA.LogToFile,
+                        LogPath = HoloNETDNA.LogPath,
+                        LogFileName = HoloNETDNA.LogFileName,
+                        MaxLogFileSize = HoloNETDNA.MaxLogFileSize,
+                        FileLoggingMode = HoloNETDNA.FileLoggingMode,
+                        ConsoleLoggingMode = HoloNETDNA.ConsoleLoggingMode
                     };
 
                     result.HoloNETClientAppAgent = new HoloNETClientAppAgent(hAppId, result.AgentPubKey, appDNA);
@@ -510,6 +537,30 @@ namespace NextGenSoftware.Holochain.HoloNET.Client
         {
             //return _signingCredentialsForCell[$"{agentPubKey}:{dnaHash}"].CapSecret; // threw KeyNotFoundException for a cell with no credentials
             return _signingCredentialsForCell.TryGetValue($"{agentPubKey}:{dnaHash}", out SigningCredentials credentials) ? credentials.CapSecret : null;
+        }
+
+        private async Task<AppInterfaceAttachedCallBackEventArgs> GetOrAttachAppInterfaceAsync(string installedAppId)
+        {
+            var interfaces = await ListInterfacesAsync();
+            if (interfaces == null || interfaces.IsError)
+                return new AppInterfaceAttachedCallBackEventArgs
+                {
+                    IsError = true,
+                    Message = interfaces?.Message ?? "The conductor did not list app interfaces."
+                };
+
+            var existing = interfaces.AppInterfaces.FirstOrDefault(
+                appInterface => appInterface.InstalledAppId == installedAppId);
+            if (existing != null)
+                return new AppInterfaceAttachedCallBackEventArgs { Port = existing.Port };
+
+            return await CallFunctionAsync(HoloNETRequestType.AdminAttachAppInterface, "attach_app_interface",
+                new AttachAppInterfaceRequest
+                {
+                    danger_bind_addr = "127.0.0.1",
+                    installed_app_id = installedAppId
+                }, _taskCompletionAppInterfaceAttachedCallBack, "OnAppInterfaceAttachedCallBack",
+                ConductorResponseCallBackMode.WaitForHolochainConductorResponse, null);
         }
 
         public async Task<AppInterfaceAttachedCallBackEventArgs> AttachAppInterfaceAsync(UInt16? port = null, ConductorResponseCallBackMode conductorResponseCallBackMode = ConductorResponseCallBackMode.WaitForHolochainConductorResponse, string id = null)
@@ -1717,14 +1768,42 @@ namespace NextGenSoftware.Holochain.HoloNET.Client
         /// <param name="conductorResponseCallBackMode">The Concuctor Response CallBack Mode, set this to 'WaitForHolochainConductorResponse' if you want the function to wait for the Holochain Conductor response before returning that response or set it to 'UseCallBackEvents' to return from the function immediately and then raise the 'OnDumpFullStateCallBack' event when the conductor responds.   </param>
         /// <param name="id">The request id, leave null if you want HoloNET to manage this for you.</param>
         /// <returns></returns>
-        private async Task<CoordinatorsUpdatedCallBackEventArgs> UpdateCoordinatorsAsync(byte[] dnaHash, string path, CoordinatorBundle bundle, ConductorResponseCallBackMode conductorResponseCallBackMode = ConductorResponseCallBackMode.WaitForHolochainConductorResponse, string id = null)
+        public Task<CoordinatorsUpdatedCallBackEventArgs> UpdateCoordinatorsAsync(CellId cellId, string path,
+            ConductorResponseCallBackMode conductorResponseCallBackMode = ConductorResponseCallBackMode.WaitForHolochainConductorResponse, string id = null)
+            => SendCoordinatorUpdateAsync(cellId, new CoordinatorUpdateSource { Type = "path", Value = path }, conductorResponseCallBackMode, id);
+
+        public Task<CoordinatorsUpdatedCallBackEventArgs> UpdateCoordinatorsAsync(CellId cellId, CoordinatorBundle bundle,
+            ConductorResponseCallBackMode conductorResponseCallBackMode = ConductorResponseCallBackMode.WaitForHolochainConductorResponse, string id = null)
+            => SendCoordinatorUpdateAsync(cellId, new CoordinatorUpdateSource { Type = "bundle", Value = bundle }, conductorResponseCallBackMode, id);
+
+        private async Task<CoordinatorsUpdatedCallBackEventArgs> UpdateCoordinatorsAsync(byte[] dnaHash, string path, CoordinatorBundle bundle,
+            ConductorResponseCallBackMode conductorResponseCallBackMode, string id)
         {
-            return await CallFunctionAsync(HoloNETRequestType.AdminUpdateCoordinators, "update_coordinators", new UpdateCoordinatorsRequest()
-            {
-                dnaHash = dnaHash,
-                path = path,
-                bundle = bundle
-            }, _taskCompletionCoordinatorsUpdatedCallBack, "OnCoordinatorsUpdatedCallBack", conductorResponseCallBackMode, id);
+            var cells = await ListCellIdsAsync();
+            if (cells.IsError)
+                return new CoordinatorsUpdatedCallBackEventArgs { IsError = true, Message = cells.Message };
+
+            var matches = System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Where(cells.CellIds,
+                candidate => candidate?.Length == 2 && System.Linq.Enumerable.SequenceEqual(candidate[0], dnaHash)));
+            if (matches.Length != 1)
+                return new CoordinatorsUpdatedCallBackEventArgs
+                {
+                    IsError = true,
+                    Message = "A DNA hash must identify exactly one running cell. Specify a CellId when updating an individual cell."
+                };
+
+            var cellId = new CellId(matches[0][0], matches[0][1]);
+            return bundle == null
+                ? await UpdateCoordinatorsAsync(cellId, path, conductorResponseCallBackMode, id)
+                : await UpdateCoordinatorsAsync(cellId, bundle, conductorResponseCallBackMode, id);
+        }
+
+        private Task<CoordinatorsUpdatedCallBackEventArgs> SendCoordinatorUpdateAsync(CellId cellId, CoordinatorUpdateSource source,
+            ConductorResponseCallBackMode conductorResponseCallBackMode, string id)
+        {
+            return CallFunctionAsync(HoloNETRequestType.AdminUpdateCoordinators, "update_coordinators",
+                new UpdateCoordinatorsRequest { CellId = cellId, Source = source },
+                _taskCompletionCoordinatorsUpdatedCallBack, "OnCoordinatorsUpdatedCallBack", conductorResponseCallBackMode, id);
         }
 
         // New in Holochain 0.7.0 - Admin API.
@@ -1920,7 +1999,7 @@ namespace NextGenSoftware.Holochain.HoloNET.Client
             return RunSync(mode => GetCompatibleCellsAsync(dnaHash, mode, id));
         }
 
-        private async Task<T> CallFunctionAsync<T>(HoloNETRequestType requestType, string holochainConductorFunctionName, dynamic holoNETDataDetailed, Dictionary<string, TaskCompletionSource<T>> _taskCompletionCallBack, string eventCallBackName, ConductorResponseCallBackMode conductorResponseCallBackMode = ConductorResponseCallBackMode.WaitForHolochainConductorResponse, string id = null) where T : HoloNETDataReceivedBaseEventArgs, new()
+        private async Task<T> CallFunctionAsync<T>(HoloNETRequestType requestType, string holochainConductorFunctionName, dynamic holoNETDataDetailed, RequestLookup<TaskCompletionSource<T>> _taskCompletionCallBack, string eventCallBackName, ConductorResponseCallBackMode conductorResponseCallBackMode = ConductorResponseCallBackMode.WaitForHolochainConductorResponse, string id = null) where T : HoloNETDataReceivedBaseEventArgs, new()
         {
             HoloNETData holoNETData = new HoloNETData()
             {
@@ -1933,7 +2012,7 @@ namespace NextGenSoftware.Holochain.HoloNET.Client
 
             _taskCompletionCallBack[id] = new TaskCompletionSource<T>(TaskCreationOptions.RunContinuationsAsynchronously);
             Task<T> returnValue = _taskCompletionCallBack[id].Task;
-            TrackPendingCall(id, _taskCompletionCallBack);
+            TrackRequest(id, _taskCompletionCallBack);
             //await SendHoloNETRequestAsync(holoNETData, requestType, id);
             await SendTrackedRequestAsync(holoNETData, requestType, id);
 

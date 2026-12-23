@@ -47,7 +47,7 @@
       "upstreamUrl": "https://github.com/holochain/holochain/releases/download/holochain-0.7.0/hc-x86_64-pc-windows-msvc.exe"
     },
     {
-      "path": "NextGenSoftware.Holochain.HoloNET.Templates.MAUI/Resources/Raw/holochain.exe",
+      "path": "Archived/NextGenSoftware.Holochain.HoloNET.Templates.MAUI/Resources/Raw/holochain.exe",
       "tool": "holochain",
       "version": "0.7.0",
       "sha256": "5d9bd8cf28c45645158d56198cfec38d04ac4cf620ba89ca37db2f7c46d7b3d2",
@@ -58,7 +58,7 @@
       "upstreamUrl": "https://github.com/holochain/holochain/releases/download/holochain-0.7.0/holochain-x86_64-pc-windows-msvc.exe"
     },
     {
-      "path": "UnoApp/UnoApp.Mobile/Android/Resources/holochain.exe",
+      "path": "Archived/UnoApp/UnoApp.Mobile/Android/Resources/holochain.exe",
       "tool": "holochain",
       "version": "0.7.0",
       "sha256": "5d9bd8cf28c45645158d56198cfec38d04ac4cf620ba89ca37db2f7c46d7b3d2",

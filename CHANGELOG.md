@@ -1,5 +1,189 @@
 # Changelog
 
+## v4.6.6 - 2026-12-14 (HyperNET: tested end to end)
+
+Improvements to HyperNET. Nothing else in HoloNET changed. HoloNET supports Holochain 0.7.1 and 0.7.0, as before.
+
+### Upgrading from 4.6.5
+
+- **Update every HoloNET package to 4.6.6 together.** The NextGenSoftware libraries stay at 2.0.5.
+- **No code changes are needed.** Nothing public was removed or changed.
+
+### HyperNET
+
+- **Tests:** HyperNET now has unit tests, integration tests and a test harness. The integration tests and the harness run real Holochain 0.7.1 conductors, with a network per zone: agents find each other, message each other and move between zones. A CI workflow runs all three.
+- **Fixed: leaving a zone.** If the leave call fails or times out, `HyperNETSession.LeaveAsync` now reports it and still lets go of the session, instead of throwing and leaving the session half closed. `HyperNETZonedSession` closes every zone network it opened even when one leave fails.
+- **Fixed: restoring the netstandard2.1 target.** When the HoloNET ORM source is not checked out next to HyperNET, the ORM package it references is now pinned to a published 4.6.x version, so the package restores.
+
+## v4.6.5 - 2026-12-09 (HyperNET: a network per zone)
+
+Improvements to HyperNET. Nothing else in HoloNET changed. HoloNET supports Holochain 0.7.1 and 0.7.0, as before.
+
+### Upgrading from 4.6.4
+
+- **Update every HoloNET package to 4.6.5 together.** The NextGenSoftware libraries stay at 2.0.5.
+- **No code changes are needed.** Nothing public was removed or changed; the new types are optional.
+
+### HyperNET
+
+- **New: `HyperNETZoneNetworks`.** Each zone can be its own Holochain network: the hApp installed again with the zone as its network seed, under the same agent key. Each agent then only gossips with and stores for its own zone, so its traffic stays the same as the world grows. A zone that was left is closed after `KeepAfterLeaving` (30 s by default).
+- **New: `HyperNETZonedSession`.** Moves between zone networks: `PrepareZoneAsync` opens and joins the next zone ahead of time, `ChangeZoneAsync` switches at once, and for a short handover updates go to both zones so nobody at the border misses any. Opening a zone network for the first time can take tens of seconds on some Holochain networks, so prepare neighbouring zones early (for example while loading).
+- **New: `HyperNETSession.Greet`.** Introduces agents known to be in the zone some other way, such as from the network's agent list.
+- **New: `HoloHashes`.** Builds agent public keys (with their location bytes) from raw keys and from conductor agent infos.
+- **Tests:** new unit tests for zones and hashes.
+
+## v4.6.4 - 2026-12-08 (HyperNET: verified senders, steadier zones)
+
+Improvements to HyperNET. Nothing else in HoloNET changed. HoloNET supports Holochain 0.7.1 and 0.7.0, as before.
+
+### Upgrading from 4.6.3
+
+- **Update every HoloNET package to 4.6.4 together.** All HoloNET packages are released at one version and depend on each other at that version. The NextGenSoftware libraries stay at 2.0.5.
+- **No code changes are needed.** Nothing public was removed or changed; HyperNET only gains new options.
+- **On Holochain 0.7.1, set `HyperNETOptions.Transport = HyperNETTransport.DirectSignals`.** It is recommended there. The default stays `ZomeSignals`, which also works on 0.7.0.
+
+### HyperNET
+
+- **New: `HyperNETOptions.Transport`.** `HyperNETTransport.DirectSignals` (Holochain 0.7.1) sends each packet as a direct signal, signed by the sender's conductor and checked by the receiver's, so every packet uses the sender's verified identity. It is faster too. `ZomeSignals` stays the default and works on 0.7.0.
+- **Fixed:** a player whose machine crashed could reappear in the zone list.
+- **Fixed:** a late, older position could replace a newer one.
+- **Fixed:** one player with a slow connection could hold up a sender's updates to everyone else.
+- **Changed:** far updates go to at most `HyperNETOptions.MaxFarPeers` players (16 by default) at a time, taking turns. Heartbeats go only to players who haven't had anything else recently. Players who join together introduce each other directly.
+- **Tests:** 13 new unit tests for the session.
+
+## v4.6.3 - 2026-12-08 (parallel calls, connecting to a new address, a hApp for each Holochain version)
+
+Fixes for apps that make several calls at once, move a client from one conductor to another, or run Holochain 0.7.0. HoloNET supports Holochain 0.7.1 and 0.7.0, as before. Nothing public was removed or changed, so for most apps upgrading is only a package update.
+
+### Upgrading from 4.6.2
+
+- **Update every HoloNET package to 4.6.3 together.** All HoloNET packages are released at one version and depend on each other at that version.
+- **HoloNET 4.6.3 needs the NextGenSoftware libraries 2.0.5**, which NuGet installs with it. If your project references `NextGenSoftware.WebSocket` (or another NextGenSoftware library) directly, update it to 2.0.5 too. The connection fixes below are split between `NextGenSoftware.WebSocket` and the HoloNET Client, and only work with both.
+- **No code changes are needed.** Every public type and member of 4.6.2 is still there, on every target framework (checked with Microsoft's ApiCompat tool against the published 4.6.2 packages). Classes that derive from the HoloNET clients still compile.
+- **Two things behave differently, both on purpose:**
+  - `ConnectAsync()` with no address now connects to the last address the client used, unless you changed the addresses in `HoloNETDNA` since. It used to always use the `HoloNETDNA` address.
+  - A zome call on a connection the conductor cut now tries to reconnect, as a call on any closed connection does. If the conductor is still down, the error says the connection failed and names the address, where it used to say "Not connected to the Holochain conductor".
+- **If you use Holochain 0.7.0:** use a package ending in `.Holochain070` (or `.Embedded` with `HoloNETDNA.EmbeddedHolochainVersion` set to 0.7.0). If you use the HoloNET API with a 0.7.0 conductor from any other package, install the OASIS hApp built for 0.7.0 yourself (see the last fix below).
+
+### Fixed
+
+- **Calls made at the same time on one client could fail or never finish.** The client kept track of its requests in collections that were not safe to use from several threads, so parallel calls could throw "Operations that change non-concurrent collections must have exclusive access" or lose an answer. Request tracking is now thread-safe, on the app and admin clients.
+- **Connecting a client to a different conductor went back to the first one.** After `DisconnectAsync`, `ConnectAsync` with another address silently used the address of the first connection (fixed in NextGenSoftware.WebSocket 2.0.5). A client that reconnects after a dropped connection now goes back to the address it was using.
+- **`DisconnectAsync` threw if the conductor cut the connection while the client was closing it**, for example because the conductor was being stopped. The client now reports that it is disconnected and can connect again (fixed in NextGenSoftware.WebSocket 2.0.5).
+- **The packages for Holochain 0.7.0 only contained the OASIS hApp built for 0.7.1.** A hApp is built for one Holochain version. On a 0.7.0 conductor, signals between agents, which HyperNET and the API's change notifications use, did not arrive with the 0.7.1 build and do arrive with the 0.7.0 build. The `.Holochain070` packages of the HoloNET API and HoloNET Manager now contain the 0.7.0 build, and the release check fails if any package holds the wrong one. The other API and Manager packages contain the 0.7.1 build (the other libraries contain no hApp). To run those with a 0.7.0 conductor, use `oasis-holochain-0.7.0.happ` from the [OASIS hApp release](https://github.com/NextGenSoftwareUK/OASIS-Holochain-hApp/releases/tag/holochain-0.7.1-hypernet). We checked that 4.6.2 is affected; earlier versions packed the hApp the same way.
+- **New projects from the templates used an older HoloNET.** In the 4.6.2 template pack, 25 templates created projects on HoloNET 4.6.0 and 20 on 4.6.1, because each release only updated the templates that were on the version before it. Every template now creates projects on the version of the template pack (4.6.3), and the release check fails if one does not. If you created a project with the 4.6.2 templates, update its HoloNET packages to 4.6.3.
+- **`DumpNetworkStatsAsync` left `NetworkStats` empty.** Holochain 0.7 puts the figures under `transport_stats`. They are now read from there, on the admin and app clients.
+
+### Docs
+
+- The HyperNET guide now says that a player's network traffic also grows with the number of players in the same zone, not only with how often they send.
+- [Packages](docs/packages.md) now lists which OASIS hApp build each package contains.
+
+### Release notes on NuGet
+
+- The NuGet release notes of the 4.6.2 library packages showed the 4.6.1 changes under a 4.6.2 heading, so they did not say what 4.6.2 changed (its new templates; see v4.6.2 below). From this release, every package's NuGet release notes are this changelog section, and the release check fails if a package's notes differ from it.
+
+### Tested
+
+On the code in this release: the client test suite (1,763 tests) on Windows, the live tests against real conductors on Holochain 0.7.1 (45/45) and 0.7.0 (45/45), the automatic conductor download on Windows, Linux x64 and arm64, and macOS Intel and Apple Silicon, and all 77 packages installed, built and run in new apps, with the template pack installed, used and uninstalled.
+
+## v4.6.2 - 2026-11-25
+
+**Known issues, found after release (fixed in 4.6.3):**
+
+- The `.Holochain070` packages of the HoloNET API and Manager contain the OASIS hApp built for Holochain 0.7.1, so signals between agents do not arrive on a 0.7.0 conductor (found 7 December 2026).
+- The templates create projects on HoloNET 4.6.0 (25 templates) or 4.6.1 (20 templates), not 4.6.2 (found 8 December 2026).
+- The NuGet release notes of the library packages show the 4.6.1 changes under a 4.6.2 heading.
+
+More `dotnet new` templates: every common .NET app, library and test project type now has a HoloNET template (45 in all), generated from the standard .NET templates by `templates/build_templates.py`.
+
+- **Web and services:** `holonet-web` (ASP.NET Core Empty), `holonet-webapiaot` (Web API, Native AOT), `holonet-signalr` (a hub that gives browsers a live connection to Holochain), `holonet-mcpserver` (an MCP server, so AI clients such as Claude can use Holochain), `holonet-nativeaot` (Native AOT console), `holonet-orleans` (a grain that wraps HoloNET), `holonet-terminalgui` (a Terminal.Gui app) and `holonet-aspire` (an Aspire AppHost plus a HoloNET service).
+- **Desktop and mobile:** `holonet-avalonia-mvvm`, `holonet-avalonia-xplat` (desktop, browser, Android and iOS heads sharing one view) `holonet-androidwear` (Wear OS) and `holonet-maccatalyst`. The Mac Catalyst template is created and restored here but not compiled by us (it needs a Mac).
+- **Browser:** `holonet-opensilver` (OpenSilver: Silverlight-style XAML running in the browser, with a desktop simulator).
+- **Games:** `holonet-godot` (a Godot 4 C# project).
+- **Libraries:** WPF, Windows Forms, Razor (a `<HoloNETPanel />` component), MAUI, Android, iOS and Mac Catalyst class libraries, and WPF user control and Windows Forms control libraries.
+- **Tests:** `holonet-mstest` and `holonet-nunit`, alongside `holonet-xunit`.
+- **Fixed: templates installed from the NuGet package had no `.gitignore`.** NuGet leaves out dot-files by default; the pack now includes them (`NoDefaultExcludes`), which also keeps `holonet-mcpserver`'s `.mcp/server.json`.
+- Each new template's README says how to run it (for example how to add the MCP server to Claude, or how to publish the native executable), and `templates/test_templates.py` builds and run-checks them.
+
+## v4.6.1 - 2026-11-17
+
+- Reuse the persisted app-bound WebSocket listener when reconnecting. If none exists, create a listener bound to that app on loopback.
+- Fix the Holochain 0.7.1 coordinator-update request encoding.
+- Add bounded diagnostics for managed Linux conductor startup.
+
+## v4.6.0 - 2026-11-01
+
+Every HoloNET package is now released together at one version, in four conductor variants, with project templates.
+
+- **HoloNET downloads the conductor for you (`HoloNETDNA.AutoDownloadConductor`, on by default).** When no conductor is installed, the Client downloads the official `holochain` and `hc` for the computer's OS and CPU (Windows x64, Linux x64/arm64, macOS Intel/Apple Silicon) from Holochain's stable releases, checks them against a pinned SHA-256 (`scripts/update_conductor_hashes.py` builds the table; releases newer than the table use the digest GitHub publishes) and caches them in `%APPDATA%/NextGenSoftware/HoloNET/<version>/` (`HOLONET_CONDUCTOR_FOLDER` overrides it). New settings: `AutoDownloadConductor`, `HolochainConductorVersion`, `AllowUnverifiedConductorDownload`. The conductor now starts without PowerShell on Linux and macOS, so the plain Client works there, and in containers. Embedded packages stay for offline use, and there are now offline Embedded packages for every system: Linux x64/arm64 (`.Embedded.LinuxX64`, `.Embedded.LinuxArm64`) and macOS Intel/Apple Silicon (`.Embedded.MacX64`, `.Embedded.MacArm64`), each with both Holochain versions or `.Holochain071` / `.Holochain070`, for the Client, ORM, HyperNET and API (48 new packages, 77 in all). The conductors are downloaded and SHA-256 checked at pack time, one system per package, so no package is bigger than the Windows one; CI proves each on a real Linux and macOS machine. A CI job proves it on Ubuntu, macOS and Windows. See `docs/conductor.md`.
+- **A conductor that already has the app installed no longer fails the first run.** The conductor enables the app before its cells have started, so signing
+  credentials could answer `CellNotRunning`; the admin client now asks again for a few seconds. HoloNETAPI also stops the conductor it started when the app exits
+  (it used to outlive the app, and the next run attached to it).
+- **Android and iOS templates use the Holochain runtime on the phone.** `holonet-android`, `holonet-maui`, `holonet-maui-blazor` and `holonet-uno` start the shared Holochain Service Runtime (falling back to a conductor built into the app) and sign zome calls through it; the libraries (`oasis-holochain-0.7-v1.1.0`) download on the first build. `holonet-ios`, `holonet-maui`, `holonet-maui-blazor` and `holonet-uno` can link the iOS conductor bridge (`oasis-holochain-0.7-v1.1.0`). Ready to test: not yet run on a physical phone, and the iOS wrapper is not compiled on a Mac yet. `HoloNETAPI.UseAppClientAsync` lets the API use an app connection with no admin access.
+- **Unity starter works.** `Assets/packages.config` lists the whole dependency closure (NuGetForUnity restores only what is listed), and `templates/test_unity.py`
+  restores the packages, compiles and runs the demo in a real Unity 2022.3 editor.
+- **28 library packages (7 libraries x 4 variants) plus a template pack.** Client, ORM, HyperNET, HDK, Manager, API and the Test Harness each come as
+  no conductor, `.Embedded` (Holochain 0.7.1 and 0.7.0), `.Embedded.Holochain071` and `.Embedded.Holochain070`. Each variant depends on the matching
+  Client variant, so conductors are never duplicated. The full list is in [docs/packages.md](docs/packages.md), generated from `packages.json`.
+- **`dotnet new` templates:** `NextGenSoftware.Holochain.HoloNET.Templates` adds `holonet-console`, `-worker`, `-webapi`, `-mvc`, `-razor`, `-blazor`,
+  `-blazorwasm`, `-wpf`, `-winforms`, `-winui`, `-avalonia`, `-maui`, `-maui-blazor`, `-uno`, `-android`, `-ios` and `-unity`. `--HoloNET api|client|orm|hypernet`
+  picks the library, `--Conductor` and `--HolochainVersion` pick the conductor. See [docs/templates.md](docs/templates.md).
+- **Fixed: the Client could not be installed from NuGet.** It depended on a `Chaos.NaCl` 1.0.0 package that is not on nuget.org. The assembly is now inside the Client package.
+- **HDK:** no longer includes WEB5 STAR and HoloOASIS by default. STAR 2.0.6 pulls in OASIS provider packages that depend on the same missing `Chaos.NaCl`, so a HDK with them could not be installed.
+  `-p:HdkIncludeStar=true` turns them back on once those packages are fixed.
+- **API:** targets .NET Standard 2.1 as well as .NET 10 (Unity). The default `oasis.happ` is now found next to the app, so `dotnet run` from the project folder works.
+- **Embedded by default:** on Windows, a Client with a bundled conductor now uses it by default (`HolochainConductorMode` was `UseSystemGlobal`, which ignored it). The Manager picks the bundled conductor when there is one.
+- **.NET 10:** the API, and the Blazor and WinForms templates, are on .NET 10 (the Client, ORM, HyperNET and API keep .NET Standard 2.1 for Unity).
+- **One script keeps the list complete:** `python scripts/holonet_packages.py check | pack | verify-packed | smoke | verify-nuget | set-version | docs`. A public workflow
+  checks the list on every push, and the publish workflows build everything from it.
+- **Sandbox:** [sandbox.holonet.oasisomniverse.one](https://sandbox.holonet.oasisomniverse.one) (service in [`sandbox/`](sandbox/README.md)): try the API, Client, ORM and HyperNET from a browser.
+- **Docs and learn sites:** new Templates and Packages pages, and two tutorials ([Up and running in 5 minutes](docs/learn/00-up-and-running-in-5-minutes.md), [A template for every app](docs/learn/07-a-template-for-every-app.md)).
+
+## v4.5.1 - 2026-10-31
+
+HoloNET Client and HyperNET 4.5.0, API 4.5.1, HDK 4.5.0. ORM and Manager are unchanged.
+
+- **Examples.** [`examples/`](examples/README.md) has six runnable, commented examples:
+  - the Client;
+  - the ORM;
+  - every HoloNET API feature;
+  - HyperNET (three players);
+  - hApp generation, including a WEB5 STAR OAPP;
+  - a live web site on Holochain.
+
+  All six run against Holochain 0.7.0 and 0.7.1 in the release tests (`scripts/run-live-tests.sh`, `PROJECTS=examples`).
+  `examples/start-conductor.sh` and `.ps1` start a conductor from HoloNET's bundled binaries.
+- **Documentation sites:**
+  - [docs.holonet.oasisomniverse.one](https://docs.holonet.oasisomniverse.one) has every guide and the full API reference;
+  - [learn.holonet.oasisomniverse.one](https://learn.holonet.oasisomniverse.one) has six step-by-step tutorials.
+
+  Both are generated from the Markdown in this repo (`scripts/build-sites.py`).
+- **Client.** The app client that `InstallEnableSignAttachAndConnectToHappAsync` creates now inherits the admin client's
+  logging settings. It always logged to the console and to file with the defaults, whatever you had set.
+- **HoloNET API.** `Configure(holoNETDNA)` and `UseConductor(adminUri, logToConsole)` set the conductor and logging in one line.
+- **HyperNET.** `HyperNETSession.AgentPubKey` is your own key, which other players need to message or ping you.
+- **Tests.** The generated-hApp test now skips, saying why, when the generated sources are missing.
+
+## v4.5.0 - 2026-10-16
+
+HoloNET API 4.5.0. Everything else is unchanged.
+
+- **Per-key storage.** Each key is its own entry, so saving or loading one key costs the same however big the store is.
+  `SaveAllDataAsync` writes only what changed, and keys removed from `Data` are deleted. A store saved by 4.4.2 or earlier
+  (one entry) is copied over the first time 4.5 starts. `HoloNETAPIDNA.StorageMode = "SingleEntry"` keeps the old store.
+- **Shared data.** `SaveSharedDataAsync`, `LoadSharedDataAsync<T>`, `SaveSharedObjectAsync`, `LoadSharedObjectAsync<T>`,
+  `LoadAllSharedDataAsync`, `ListSharedKeysAsync` and `DeleteSharedDataAsync` work on a namespace every agent in the app can read and write.
+- **Change notifications.** `SubscribeToChangesAsync(ns)` plus the `OnDataChanged` event (who changed what), sent as remote
+  signals to the namespace's subscribers.
+- **Broadcast.** `SendSignalToAllAsync(message)` reaches everyone using the API in the app.
+- **Typed values.** `LoadDataAsync<int>("score")` and `SaveDataAsync("score", 9001)` cover numbers, bools, dates, Guids
+  and enums, stored in the invariant culture.
+- **Listing.** `ListKeysAsync()` and `ExistsAsync(key)`.
+- **Sync versions** of every common call (`SaveData`, `LoadData<T>`, `DeleteData`, `SaveObject`, `LoadObject<T>`,
+  `SaveSharedData`, `SendSignalToAll`, `Exists`, `ListKeys`, ...), for Unity scripts and console apps.
+- Tested live on Holochain 0.7.0 and 0.7.1, with a second agent for shared data, notifications and broadcasts.
+
 ## v4.4.2 - 2026-10-16
 
 HoloNET API 4.4.2. Everything else is unchanged.
