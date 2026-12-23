@@ -62,7 +62,15 @@ namespace NextGenSoftware.Holochain.HoloNET.Client
         /// <summary>
         /// Tells HoloNET how to auto-start the Holochain Conductor. See the documentation at https://github.com/holochain-open-dev/holochain-client-csharp for more info.
         /// </summary>
-        public HolochainConductorModeEnum HolochainConductorMode { get; set; } = HolochainConductorModeEnum.UseSystemGlobal;
+        // Was always UseSystemGlobal, even in an .Embedded package, so "Embedded" never used its bundled conductor unless you set UseEmbedded
+        // yourself. Now an Embedded package defaults to its bundled conductor on Windows (the bundled holochain.exe / hc.exe are Windows
+        // binaries); everything else uses the holochain on the PATH, as before.
+        //public HolochainConductorModeEnum HolochainConductorMode { get; set; } = HolochainConductorModeEnum.UseSystemGlobal;
+        public HolochainConductorModeEnum HolochainConductorMode { get; set; } =
+            System.Runtime.InteropServices.RuntimeInformation.IsOSPlatform(System.Runtime.InteropServices.OSPlatform.Windows) &&
+            (HoloNETClientBase.IsEmbeddedHolochainVersionBundled(EmbeddedHolochainVersion.V0_7_1) || HoloNETClientBase.IsEmbeddedHolochainVersionBundled(EmbeddedHolochainVersion.V0_7_0))
+                ? HolochainConductorModeEnum.UseEmbedded
+                : HolochainConductorModeEnum.UseSystemGlobal;
 
         /// <summary>
         /// This is the Holochain Conductor to use for the auto-start Holochain Conductor feature. It can be either `Holochain` or `Hc`.
@@ -111,6 +119,26 @@ namespace NextGenSoftware.Holochain.HoloNET.Client
         /// Defaults to 0.7.1; set V0_7_0 for hApps built against hdk 0.7.0.
         /// </summary>
         public EmbeddedHolochainVersion EmbeddedHolochainVersion { get; set; } = EmbeddedHolochainVersion.V0_7_1;
+
+        /// <summary>
+        /// When HoloNET needs a conductor (AutoStartHolochainConductor) and cannot find one (none on the PATH, or no cached copy), it downloads the right
+        /// holochain and hc for this operating system and processor from the official Holochain releases, checks them against a SHA-256, and keeps them in
+        /// %APPDATA%/NextGenSoftware/HoloNET/&lt;version&gt;/ so it only happens once. Defaults to true. Set it to false on machines that must not download
+        /// (use an Embedded package, FullPathToExternalHolochainConductorBinary, or copy the binaries into that folder in advance).
+        /// </summary>
+        public bool AutoDownloadConductor { get; set; } = true;
+
+        /// <summary>
+        /// The Holochain release AutoDownloadConductor fetches, for example "0.7.1". Empty (the default) uses EmbeddedHolochainVersion (0.7.1).
+        /// HoloNET speaks the Holochain 0.7 conductor API, so other releases may not work even though they download.
+        /// </summary>
+        public string HolochainConductorVersion { get; set; } = "";
+
+        /// <summary>
+        /// Only for a release that has neither a SHA-256 in HoloNET's table nor a digest published on GitHub: set this to true to download it without
+        /// checking it. Defaults to false, which refuses.
+        /// </summary>
+        public bool AllowUnverifiedConductorDownload { get; set; } = false;
 
         /// <summary>
         /// Set this to true if you wish HoloNET to allow only ONE Holochain Conductor to run at a time. The default is false.

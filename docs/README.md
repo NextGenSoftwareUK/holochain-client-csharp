@@ -6,7 +6,10 @@ HoloNET is the .NET and Unity client for [Holochain](https://holochain.org), plu
 
 | If you want to... | Read |
 |---|---|
+| Start a new app in your favourite .NET app type (one command) | [Templates](templates.md) |
 | Pick a package and make your first zome call | [Getting started](getting-started.md) |
+| See every package and which one to pick | [Packages](packages.md) |
+| Know where the conductor comes from (installed, bundled or downloaded for you) | [Where the conductor comes from](conductor.md) |
 | Store and load data with no Rust and no setup | [HoloNET API guide](api-guide.md) |
 | Map your C# classes onto your hApp's entries | [HoloNET ORM guide](orm-guide.md) |
 | Talk to the conductor directly (admin, app, signals) | [HoloNET Client guide](client-guide.md) |
@@ -14,6 +17,10 @@ HoloNET is the .NET and Unity client for [Holochain](https://holochain.org), plu
 | Manage hApps and conductors from a desktop UI | [HoloNET Manager guide](manager-guide.md) |
 | Generate a hApp (Rust and C#) from metadata | [STAR hApp generation guide](star-happ-generation.md) |
 | Run the tests against real conductors | [Testing guide](../INTEGRATION_TESTING.md) |
+
+## Examples
+
+Runnable, commented examples of every feature are in [`examples/`](../examples/README.md): the Client, the ORM, the API, HyperNET, hApp generation (including a WEB5 STAR OAPP) and a web site on Holochain. All of them are run against Holochain 0.7.0 and 0.7.1 on every release. Step-by-step tutorials built on them are at [learn.holonet.oasisomniverse.one](https://learn.holonet.oasisomniverse.one).
 
 ## API reference
 

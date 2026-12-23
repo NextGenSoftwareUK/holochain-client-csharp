@@ -1,0 +1,128 @@
+{
+  "_comment": [
+    "The single list of every HoloNET NuGet package. The publish jobs, the packaging script and the CI check all read this file,",
+    "so a package that isn't listed here is never built, and CI fails when a packable project isn't listed (or a listed package",
+    "isn't produced). To add a library: add it here, then run  python scripts/holonet_packages.py check.",
+    "",
+    "version: ONE version for the whole family (lockstep). Every package is packed at it, whatever its csproj says.",
+    "Change it with  python scripts/holonet_packages.py set-version X.Y.Z  (also updates the csproj files and their release notes).",
+    "",
+    "variants (per library): none = the lightweight package, no conductor | both = .Embedded (Holochain 0.7.1 + 0.7.0, pick with",
+    "HoloNETDNA.EmbeddedHolochainVersion) | 0.7.1 = .Embedded.Holochain071 | 0.7.0 = .Embedded.Holochain070.",
+    "Only the Client carries the conductor binaries; every other library's Embedded variant depends on the matching Client package.",
+  "platforms (per library): the Client, ORM, HyperNET and API also come as offline Embedded packages for Linux and macOS: every platform x (both | 0.7.1 | 0.7.0),",
+  "named .Embedded.LinuxX64 / .LinuxArm64 / .MacX64 / .MacArm64 (+ .Holochain071 / .Holochain070). Their conductors are downloaded and SHA-256 checked by scripts/fetch_conductors.py at pack time.",
+    "exclude_projects: projects that declare a package but are deliberately not published (templates, tests, examples). Paths relative to the repo; a trailing * matches a prefix."
+  ],
+  "version": "4.6.6",
+  "libraries": [
+    {
+      "id": "NextGenSoftware.Holochain.HoloNET.Client",
+      "project": "NextGenSoftware.Holochain.HoloNET.Client/NextGenSoftware.Holochain.HoloNET.Client.csproj",
+      "variants": [
+        "none",
+        "both",
+        "0.7.1",
+        "0.7.0"
+      ],
+   "platforms": ["linux-x64", "linux-arm64", "osx-x64", "osx-arm64"],
+      "name": "Client",
+      "description": "Connect to a Holochain conductor, install hApps, call zome functions and receive signals. Everything else builds on it."
+    },
+    {
+      "id": "NextGenSoftware.Holochain.HoloNET.ORM",
+      "project": "NextGenSoftware.Holochain.HoloNET.ORM/NextGenSoftware.Holochain.HoloNET.ORM.csproj",
+      "variants": [
+        "none",
+        "both",
+        "0.7.1",
+        "0.7.0"
+      ],
+   "platforms": ["linux-x64", "linux-arm64", "osx-x64", "osx-arm64"],
+      "name": "ORM",
+      "description": "Save, load, change and delete your own C# classes on Holochain, with change tracking and collections. Includes the Client."
+    },
+    {
+      "id": "NextGenSoftware.Holochain.HoloNET.HyperNET",
+      "project": "NextGenSoftware.Holochain.HoloNET.HyperNET/NextGenSoftware.Holochain.HoloNET.HyperNET.csproj",
+      "variants": [
+        "none",
+        "both",
+        "0.7.1",
+        "0.7.0"
+      ],
+   "platforms": ["linux-x64", "linux-arm64", "osx-x64", "osx-arm64"],
+      "name": "HyperNET",
+      "description": "Real-time player-to-player messaging for games and apps: zones, area of interest, reliable messages. Includes the Client."
+    },
+    {
+      "id": "NextGenSoftware.Holochain.HoloNET.HDK",
+      "project": "NextGenSoftware.Holochain.HoloNET.HDK/NextGenSoftware.Holochain.HoloNET.HDK.csproj",
+      "variants": [
+        "none",
+        "both",
+        "0.7.1",
+        "0.7.0"
+      ],
+      "name": "HDK",
+      "description": "Everything in one package: the Client, ORM and HyperNET. WEB5 STAR and HoloOASIS are not included yet because the STAR packages cannot be installed at the moment."
+    },
+    {
+      "id": "NextGenSoftware.Holochain.HoloNET.Manager",
+      "project": "HoloNET-Manager/NextGenSoftware.Holochain.HoloNET.Manager/NextGenSoftware.Holochain.HoloNET.Manager.csproj",
+      "variants": [
+        "none",
+        "both",
+        "0.7.1",
+        "0.7.0"
+      ],
+      "name": "Manager",
+      "description": "HoloNET Manager: a Windows (WPF) app and library for running a conductor and managing hApps."
+    },
+    {
+      "id": "NextGenSoftware.Holochain.HoloNET.API",
+      "project": "HoloNET-API/NextGenSoftware.Holochain.HoloNET.API/NextGenSoftware.Holochain.HoloNET.API.csproj",
+      "variants": [
+        "none",
+        "both",
+        "0.7.1",
+        "0.7.0"
+      ],
+   "platforms": ["linux-x64", "linux-arm64", "osx-x64", "osx-arm64"],
+      "name": "API",
+      "description": "The simple API: one line to save, load and delete data, share it with every agent and hear when it changes. Includes the Client and the OASIS hApp."
+    },
+    {
+      "id": "NextGenSoftware.Holochain.HoloNET.Client.TestHarness",
+      "project": "NextGenSoftware.Holochain.HoloNET.Client.TestHarness/NextGenSoftware.Holochain.HoloNET.Client.TestHarness.csproj",
+      "variants": [
+        "none",
+        "both",
+        "0.7.1",
+        "0.7.0"
+      ],
+      "name": "Client.TestHarness",
+      "description": "A ready-to-run test harness that exercises the Client and ORM against a live conductor."
+    },
+    {
+      "id": "NextGenSoftware.Holochain.HoloNET.Templates",
+      "project": "templates/NextGenSoftware.Holochain.HoloNET.Templates.csproj",
+      "variants": [
+        "none"
+      ],
+      "kind": "templates",
+      "name": "Templates",
+      "description": "dotnet new templates for 17 app types (console, web, desktop, mobile, Unity) with HoloNET wired in: choose the Client, ORM, API or HyperNET."
+    }
+  ],
+  "exclude_projects": [
+    "NextGenSoftware.Holochain.HoloNET.Templates.*",
+    "templates/content/*",
+    "UnoApp/*",
+    "Archived/*",
+    "examples/*",
+    "NextGenSoftware.Holochain.HoloNET.Client.Tests/*",
+    "NextGenSoftware.Holochain.HoloNET.Manager.Tests/*",
+    "scripts/*"
+  ]
+}

@@ -2,6 +2,8 @@
 
 The Client is the connection to a Holochain conductor. Everything else in HoloNET (ORM, API, HyperNET, Manager) is built on it. The [API reference](api/Client.md) lists every member, and the [main README](../README.md#holonetclient) describes each event, method and property in detail.
 
+**Runnable example:** [`examples/01-Client`](../examples/01-Client/Program.cs) (connecting, installing, zome calls, signals and admin calls). Tutorials: [learn.holonet.oasisomniverse.one](https://learn.holonet.oasisomniverse.one).
+
 ## The two clients
 
 | Class | Connects to | Used for |
@@ -22,6 +24,9 @@ The most used settings:
 | `HolochainConductorMode` | `UseSystemGlobal` | `UseEmbedded` starts the conductor an `.Embedded` package bundles. `UseExternal` starts one at `FullPathToExternalHolochainConductorBinary`. `UseSystemGlobal` uses the `holochain` on your PATH. |
 | `EmbeddedHolochainVersion` | `V0_7_1` | Which bundled conductor to start (dual-version Embedded package). |
 | `AutoStartHolochainConductor` / `AutoShutdownHolochainConductor` | `true` | Start the conductor on connect and stop it on disconnect. Turn both off for a conductor you run yourself. |
+| `AutoDownloadConductor` | `true` | When a conductor is needed and none is installed, download the official one for this OS and CPU (SHA-256 checked) the first time. Set `false` on machines that must not download. See [Where the conductor comes from](conductor.md). |
+| `HolochainConductorVersion` | empty | Which Holochain release to download, for example `"0.7.1"`. Empty uses `EmbeddedHolochainVersion`. |
+| `AllowUnverifiedConductorDownload` | `false` | Download a release with no known SHA-256 unchecked. Leave off. |
 | `AppAuthenticationToken` | none | The app-interface token (Holochain 0.6+). Issued for you by the helper. |
 | `InstalledAppId`, `AgentPubKey`, `DnaHash`, `CellId` | found after connect | Which app and cell zome calls go to. |
 | `LogToConsole`, `LogToFile`, `LogPath`, `FileLoggingMode` | on, AppData | Logging. |
@@ -35,7 +40,7 @@ var admin = new HoloNETClientAdmin(new HoloNETDNA { HolochainConductorMode = Hol
 HoloNETConnectedEventArgs connected = await admin.ConnectAsync();
 ```
 
-**The one-call install.** `InstallEnableSignAttachAndConnectToHappAsync(appId, happPath, roleName)` does every step Holochain 0.7 needs:
+**The one-call install.** `InstallEnableSignAttachAndConnectToHappAsync(appId, happPath, roleName)` does every step Holochain 0.7.0 and 0.7.1 need:
 
 1. Generates an agent key and installs the app. An app that's already installed is kept, with its agent, unless you pass `uninstallhAppIfAlreadyInstalled: true`.
 2. Enables it.

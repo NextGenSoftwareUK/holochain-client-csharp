@@ -8,6 +8,8 @@
 	  <PackageId Condition="'$(Embedded)' == 'true' And ('$(EmbeddedHolochain)' == '' Or '$(EmbeddedHolochain)' == 'both')">NextGenSoftware.Holochain.HoloNET.Client.Embedded</PackageId>
 	  <PackageId Condition="'$(Embedded)' == 'true' And '$(EmbeddedHolochain)' == '0.7.1'">NextGenSoftware.Holochain.HoloNET.Client.Embedded.Holochain071</PackageId>
 	  <PackageId Condition="'$(Embedded)' == 'true' And '$(EmbeddedHolochain)' == '0.7.0'">NextGenSoftware.Holochain.HoloNET.Client.Embedded.Holochain070</PackageId>
+	  <!-- Linux / macOS Embedded packages: scripts/holonet_packages.py passes -p:EmbeddedPlatform=linux-x64|linux-arm64|osx-x64|osx-arm64 and -p:EmbeddedPackageSuffix=.LinuxX64.Holochain071 etc. -->
+	  <PackageId Condition="'$(Embedded)' == 'true' And '$(EmbeddedPackageSuffix)' != ''">NextGenSoftware.Holochain.HoloNET.Client.Embedded$(EmbeddedPackageSuffix)</PackageId>
 	  <Company>NextGen Software Ltd</Company>
 	  <Product>HoloNET Holochain Client</Product>
 	  <Title>HoloNET Holochain Client</Title>
@@ -20,102 +22,22 @@
 	  <PackageIcon>hc logo.png</PackageIcon>
 	  <Authors>David Ellams (NextGen Software Ltd)</Authors>
 	  <PackageTags>holochain;net;unity;client</PackageTags>
-	  <PackageReleaseNotes>## v4.4.0 - IHoloNETClientAdmin.AddAgentInfoAsync(IEnumerable&lt;string&gt;) (the Holochain 0.7 overload was missing from the interface); more XML docs; full docs at https://github.com/holochain-open-dev/holochain-client-csharp/tree/main/docs
+	  <PackageReleaseNotes>HoloNET 4.6.6 - 2026-12-14 (HyperNET: tested end to end)
 
-## v4.2.0 - Holochain 0.7.0 + 0.7.1, full test coverage pass
+Every HoloNET package is released together at this version. Release: https://github.com/holochain-open-dev/holochain-client-csharp/releases/tag/v4.6.6
 
-Packages: NextGenSoftware.Holochain.HoloNET.Client (no conductor), .Client.Embedded (bundles Holochain 0.7.1 and 0.7.0, choose with HoloNETDNA.EmbeddedHolochainVersion), .Client.Embedded.Holochain071 (0.7.1 only) and .Client.Embedded.Holochain070 (0.7.0 only, about half the size).
+Improvements to HyperNET. Nothing else in HoloNET changed. HoloNET supports Holochain 0.7.1 and 0.7.0, as before.
 
-Everything planned for 4.1.0 (Holochain 0.7.0 wire protocol, Kitsune2/iroh) plus:
-- Holochain 0.7.1 support (backward compatible with 0.7.0); the Embedded package bundles both conductors (HoloNETDNA.EmbeddedHolochainVersion).
-- New 0.7 requests: dump_conductor_state, app agent_info, dump_network_metrics/stats, enable_app; state-dump paging; direct-signal sender; system signals (OnSystemSignalCallBack).
-- ~50 bug fixes, including: calls that hung forever (dropped connections, errors, malformed or unexpected replies); decoders that never matched 0.7 (peer meta info, app status, clone cells, DNA definitions, full state dump, scalar zome results); "shut down all conductors" no longer kills every rustc process; sync methods no longer deadlock when called from HoloNET events; request ids are now atomic (concurrent calls could get each other's replies); IHoloNETClientAdmin installs defaulted to Unrestricted grants that 0.7 rejects; uninstallhAppIfAlreadyInstalled: false now reuses the installed app; ShutdownHoloNETAsync after a disconnect no longer hangs.
-- Breaking: GetAppInfo() returns the result instead of a Task; ClonedCell.clone_id is a string; DumpFullStateAsync takes a DhtOpsCursor; AppBundle install overloads are obsolete.
-- Fully tested against real Holochain 0.7.0 and 0.7.1 conductors (1,758 + 9 live/fake-conductor tests on each), line coverage ~93%.
-- Requires NextGenSoftware.Logging / NextGenSoftware.WebSocket 2.0.4 (fixes below).
+### Upgrading from 4.6.5
 
-Full changelog: https://github.com/holochain-open-dev/holochain-client-csharp/blob/main/CHANGELOG.md
+- **Update every HoloNET package to 4.6.6 together.** The NextGenSoftware libraries stay at 2.0.5.
+- **No code changes are needed.** Nothing public was removed or changed.
 
----
+### HyperNET
 
-
-		  ## v4.1.0 — Holochain 0.7.0 Wire Protocol Upgrade
-
-		  **Breaking wire-protocol changes from Holochain 0.7.0:**
-
-		  - tx5/WebRTC transport removed — iroh/QUIC (Kitsune2) is now the sole network backend.
-		    SignalUrl and WebrtcConfigJson removed from Kitsune2Config.
-		  - DnaStorageInfo: authored_data_size, cache_data_size and their on_disk variants removed.
-		  - New paginated DumpOpTimings API wired in both HoloNETClientAdmin and HoloNETClientAppBase
-		    (DumpOpTimingsAsync / DumpOpTimings, OnAdminOpTimingsDumpedCallBack / OnAppOpTimingsDumpedCallBack,
-		    OpTimingsDump / OpTimingDump / OpTimingsCursor types).
-		  - New AppStatusFilter.AwaitingMemproofs and AppInfoStatusEnum.AwaitingMemproofs for apps
-		    awaiting membrane proof submission before enabling.
-		  - DnaDef alias added for forward compatibility with Holochain JS client rename.
-		  - All doc-comment source links updated to holochain-0.7.0 / holochain_types 0.7.0.
-		  - ClonedCellResponse and CreateCloneCellRequest verified against 0.7.0 Rust source.
-		  - CountersigningSessionState variants (Accepted/SignaturesCollected/Unknown) verified.
-		  - TestHarness paths now configurable via HOLONET_* environment variables.
-
-		  *Full Changelog:* https://github.com/holochain-open-dev/holochain-client-csharp/blob/main/CHANGELOG.md
-
-		  ---
-
-		  ## v4.0.0 — Holochain 0.6.2 Upgrade + OASIS Omniverse Reboot
-
-		  **Full upgrade to Holochain 0.6.2** — the biggest HoloNET release since the original launch:
-
-		  - Upgraded embedded Holochain binaries to v0.6.2 (hc.exe + holochain.exe).
-		  - Full Kitsune2 networking support replacing the old kitsune_p2p stack.
-		  - QUIC transport support via the new NetworkConfig/QUICConfig conductor API shape.
-		  - WebSocket handshake authentication headers now sent on connect (required by 0.6.x conductor).
-		  - Conductor YAML config completely rewritten to match holochain_conductor_api 0.6.x.
-		  - Updated AdminWebsocket and AppWebsocket wire protocol to holochain-0.6.x API shapes.
-		  - HoloNETClientAdmin: full Conductor Admin API with 33 admin events.
-		  - Clone cell, countersigning, WASM host functions, app peer meta info support.
-		  - Upgraded to .NET 10.
-
-		  *Full Changelog:* https://github.com/holochain-open-dev/holochain-client-csharp/compare/v3.0.5...v4.0.0
-
-		  NuGet Packages:
-
-		  [NextGenSoftware.Holochain.HoloNET.Client](https://www.nuget.org/packages/NextGenSoftware.Holochain.HoloNET.Client)
-		  Lightweight version that does not come with the holochain binaries (hc.exe and holochain.exe).
-
-		  [NextGenSoftware.Holochain.HoloNET.Client.Embedded](https://www.nuget.org/packages/NextGenSoftware.Holochain.HoloNET.Client.Embedded)
-		  This version comes with the holochain binaries (hc.exe and holochain.exe) integrated.
-
-		  [NextGenSoftware.Holochain.HoloNET.Client.TestHarness](https://www.nuget.org/packages/NextGenSoftware.Holochain.HoloNET.Client.TestHarness)
-		  A console test harness for HoloNET Client.
-
-		  [NextGenSoftware.Holochain.HoloNET.ORM](https://www.nuget.org/packages/NextGenSoftware.Holochain.HoloNET.ORM)
-		  The new HoloNET ORM (Object Relational Mapping) allowing very easy &amp; rapid development of hApps. This consists of the HoloNETEntryBase, HoloNETAuditEntryBase, HoloNETCollection and HoloNETObservsableCollection classes. The first two can be extended to create your HoloNET Entry models that map directly onto your data structs in your rust hApp zome code. The second two are collections of these entries. You can then simply call basic CRUD methods on your classes such as Load, Save, Delete, etc making it very quick and easy to build hApps without having to worry about the lower complexities of Holochain or configure and use the Holochain Conductor or API's. You also get change tracking, version control &amp; rollback functionality for free. HoloNET ORM allows any existing .net app/website/game/service to be rapidly and quickly converted to a Holochain hApp with very little code changes (you can simply add a new attribute to the properties in your models) and it will now map to your rust hApp structs (which WEB5 [NextGenSoftware.OASIS.STAR](https://www.nuget.org/packages/NextGenSoftware.OASIS.STAR)) can also dynamically generate (it generates rust and c# code). More documentation will be coming soon for this...
-
-		  [NextGenSoftware.Holochain.HoloNET.ORM.Embedded](https://www.nuget.org/packages/NextGenSoftware.Holochain.HoloNET.ORM.Embedded)
-		  This is exactly the same as above except it is using the embedded version of the HoloNET Client so it is integrated with the Holochain Conductor binaries.
-
-		  [NextGenSoftware.Holochain.HoloNET.Manager](https://www.nuget.org/packages/NextGenSoftware.Holochain.HoloNET.Manager)
-		  The new UI to HoloNET Client &amp; HoloNET ORM show casing all of their advanced features.  This has many generic backend and UI components that can be used to allow other .net devs to rapidly construct their own .net hApps using HoloNET HDK (HoloNET Client, HoloNET ORM, HoloNET Manager, WEB5 STAR ODK/HDK &amp; HoloNET HyperNET). The HoloNET Manager is currently implemented in WPF but we have plans to port this to Uno, MAUI &amp; OpenSilver meaning it can run natively on Windows, Mac, Linux, TV's, IPads, tablets, android, IOS &amp; web. The work for this has already begun so expect future releases soon...
-
-		  [NextGenSoftware.Holochain.HoloNET.Manager.Embedded](https://www.nuget.org/packages/NextGenSoftware.Holochain.HoloNET.Manager.Embedded)
-		  This is exactly the same as above except it is using the embedded version of the HoloNET Client so it is integrated with the Holochain Conductor binaries.
-
-		  [NextGenSoftware.Holochain.HoloNET.HDK](https://www.nuget.org/packages/NextGenSoftware.Holochain.HoloNET.HDK)
-		  The new HoloNET HDK consisting of HoloNET Client, HoloNET ORM, HoloNET Manager, WEB5 STAR ODK/HDK &amp; HoloNET HyperNET. This package contains a plugin to the generic WEB5 STAR ODK No/Low Code Generator extending it so it can generate hApps from metadata built on top of the HoloNET Client/ORM. Release Coming Soon...
-
-		  [NextGenSoftware.Holochain.HoloNET.HDK.Embedded](https://www.nuget.org/packages/NextGenSoftware.Holochain.HoloNET.HDK.Embedded)
-		  This is exactly the same as above except it is using the embedded version of the HoloNET Client so it is integrated with the Holochain Conductor binaries.
-
-		  [NextGenSoftware.OASIS.STAR](https://www.nuget.org/packages/NextGenSoftware.OASIS.STAR)
-		  The new No/Low Code Generator allowing you to generate code for any supported OASIS Provider (web2 and web3) and currently supports Holochain, IPFS, Solana, EOS, Ethereum, Telos, SEEDS, MongoDB, SQLLite, Neo4j &amp; Azure. The generated code runs on top of OASIS/STAR COSMIC ORM making it a very easy and powerful way to share data between any web2 or web3 provider. Release Coming Soon...
-
-		  [NextGenSoftware.Holochain.HoloNET.HyperNET](https://www.nuget.org/packages/NextGenSoftware.Holochain.HoloNET.HyperNET)
-		  This is built on top of the HoloNET Client &amp; HoloNET ORM and allows Unity and Unreal games to implement lag free P2P networking allowing near unlimited number of players to play online smashing previous limitations on classic cloud/server hosting. Release Coming Soon...
-
-		  [NextGenSoftware.Holochain.HoloNET.HyperNET.Embedded](https://www.nuget.org/packages/NextGenSoftware.Holochain.HoloNET.HyperNET.Embedded)
-		  This is exactly the same as above except it is using the embedded version of the HoloNET Client so it is integrated with the Holochain Conductor binaries.
-		  
-	  </PackageReleaseNotes>
+- **Tests:** HyperNET now has unit tests, integration tests and a test harness. The integration tests and the harness run real Holochain 0.7.1 conductors, with a network per zone: agents find each other, message each other and move between zones. A CI workflow runs all three.
+- **Fixed: leaving a zone.** If the leave call fails or times out, `HyperNETSession.LeaveAsync` now reports it and still lets go of the session, instead of throwing and leaving the session half closed. `HyperNETZonedSession` closes every zone network it opened even when one leave fails.
+- **Fixed: restoring the netstandard2.1 target.** When the HoloNET ORM source is not checked out next to HyperNET, the ORM package it references is now pinned to a published 4.6.x version, so the package restores.</PackageReleaseNotes>
 	  <RepositoryType>git</RepositoryType>
 	  <RepositoryUrl>https://github.com/holochain-open-dev/holochain-client-csharp</RepositoryUrl>
 	  <Copyright>Copyright © NextGen Software Ltd 2019 - 2026</Copyright>
@@ -123,7 +45,7 @@ Full changelog: https://github.com/holochain-open-dev/holochain-client-csharp/bl
 	  <!--<PackageLicenseExpression>GNU GPLv3</PackageLicenseExpression>-->
 	  <PackageLicenseExpression>MIT</PackageLicenseExpression>
 	  <PackageRequireLicenseAcceptance>True</PackageRequireLicenseAcceptance>
-	  <Version>4.4.0</Version>
+	  <Version>4.6.6</Version>
 	  <!--<PackageLicenseFile>..\LICENSE</PackageLicenseFile>-->
 
 	  <AutoGenerateBindingRedirects>false</AutoGenerateBindingRedirects>
@@ -147,14 +69,39 @@ Full changelog: https://github.com/holochain-open-dev/holochain-client-csharp/bl
     <Compile Remove="Properties\Resources.Designer.cs" />
   </ItemGroup>
 
-  <ItemGroup Condition="'$(Embedded)' == 'true' And '$(EmbeddedHolochain)' != '0.7.0'">
+  <!-- The SHA-256 of every downloadable Holochain conductor (scripts/update_conductor_hashes.py); HolochainConductorDownloader checks downloads against it. -->
+  <ItemGroup>
+    <EmbeddedResource Include="Resources\ConductorHashes.json" LogicalName="HoloNET.ConductorHashes.json" />
+  </ItemGroup>
+
+  <PropertyGroup Condition="'$(Embedded)' == 'true' And '$(EmbeddedPlatform)' == ''">
+    <EmbeddedPlatform>win-x64</EmbeddedPlatform>
+  </PropertyGroup>
+
+  <!-- Says which operating system and processor this Embedded package's conductors are for (HoloNET.Embedded.platform.<rid>), so a Linux package used on Windows is noticed. -->
+  <ItemGroup Condition="'$(Embedded)' == 'true'">
+    <EmbeddedResource Include="Resources\platform-marker.txt" LogicalName="HoloNET.Embedded.platform.$(EmbeddedPlatform)" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(Embedded)' == 'true' And '$(EmbeddedPlatform)' == 'win-x64' And '$(EmbeddedHolochain)' != '0.7.0'">
     <EmbeddedResource Include="Resources\holochain.exe" LogicalName="HoloNET.Embedded.holochain-0.7.1.exe" />
     <EmbeddedResource Include="Resources\hc.exe" LogicalName="HoloNET.Embedded.hc-0.7.1.exe" />
   </ItemGroup>
 
-  <ItemGroup Condition="'$(Embedded)' == 'true' And '$(EmbeddedHolochain)' != '0.7.1'">
+  <ItemGroup Condition="'$(Embedded)' == 'true' And '$(EmbeddedPlatform)' == 'win-x64' And '$(EmbeddedHolochain)' != '0.7.1'">
     <EmbeddedResource Include="Resources\holochain-0.7.0.exe" LogicalName="HoloNET.Embedded.holochain-0.7.0.exe" />
     <EmbeddedResource Include="Resources\hc-0.7.0.exe" LogicalName="HoloNET.Embedded.hc-0.7.0.exe" />
+  </ItemGroup>
+
+  <!-- Linux and macOS: the official binaries, downloaded and SHA-256 checked by scripts/fetch_conductors.py before the build. The resource names are the same as on Windows. -->
+  <ItemGroup Condition="'$(Embedded)' == 'true' And '$(EmbeddedPlatform)' != 'win-x64' And '$(EmbeddedHolochain)' != '0.7.0'">
+    <EmbeddedResource Include="Resources\conductors\$(EmbeddedPlatform)\holochain-0.7.1" LogicalName="HoloNET.Embedded.holochain-0.7.1.exe" />
+    <EmbeddedResource Include="Resources\conductors\$(EmbeddedPlatform)\hc-0.7.1" LogicalName="HoloNET.Embedded.hc-0.7.1.exe" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(Embedded)' == 'true' And '$(EmbeddedPlatform)' != 'win-x64' And '$(EmbeddedHolochain)' != '0.7.1'">
+    <EmbeddedResource Include="Resources\conductors\$(EmbeddedPlatform)\holochain-0.7.0" LogicalName="HoloNET.Embedded.holochain-0.7.0.exe" />
+    <EmbeddedResource Include="Resources\conductors\$(EmbeddedPlatform)\hc-0.7.0" LogicalName="HoloNET.Embedded.hc-0.7.0.exe" />
   </ItemGroup>
 
   <ItemGroup>
@@ -188,7 +135,9 @@ Full changelog: https://github.com/holochain-open-dev/holochain-client-csharp/bl
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\Chaos.NaCl\Chaos.NaCl.Portable.Standard.csproj" />
+    <!-- Chaos.NaCl is a project in this repo, not a NuGet package: PrivateAssets=all keeps it out of the nuspec (it used to be listed as a
+         dependency on a Chaos.NaCl 1.0.0 that does not exist on nuget.org, which made the package uninstallable) and the target below ships its DLL inside the Client package. -->
+    <ProjectReference Include="..\Chaos.NaCl\Chaos.NaCl.Portable.Standard.csproj" PrivateAssets="all" />
     <ProjectReference Include="..\..\NextGenSoftware-Libraries\NextGenSoftware.Logging\NextGenSoftware.Logging.csproj" />
     <ProjectReference Include="..\..\NextGenSoftware-Libraries\NextGenSoftware.Utilities\NextGenSoftware.Utilities.csproj" />
     <ProjectReference Include="..\..\NextGenSoftware-Libraries\NextGenSoftware.WebSocket\NextGenSoftware.WebSocket.csproj" />
@@ -197,5 +146,14 @@ Full changelog: https://github.com/holochain-open-dev/holochain-client-csharp/bl
   <ItemGroup>
     <InternalsVisibleTo Include="NextGenSoftware.Holochain.HoloNET.Client.Tests" />
   </ItemGroup>
+
+  <PropertyGroup>
+    <TargetsForTfmSpecificBuildOutput>$(TargetsForTfmSpecificBuildOutput);IncludeChaosNaClInPackage</TargetsForTfmSpecificBuildOutput>
+  </PropertyGroup>
+  <Target Name="IncludeChaosNaClInPackage">
+    <ItemGroup>
+      <BuildOutputInPackage Include="$(OutDir)Chaos.NaCl.dll" />
+    </ItemGroup>
+  </Target>
 
 </Project>

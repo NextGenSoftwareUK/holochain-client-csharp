@@ -2,12 +2,14 @@
 
 WEB5 STAR (the OASIS low/no-code generator) can generate a complete Holochain hApp from a simple description of your data:
 
+**Runnable example:** [`examples/05-GenerateHapp`](../examples/05-GenerateHapp/Program.cs) (generating a hApp from code, and as a STAR OAPP). Tutorials: [learn.holonet.oasisomniverse.one](https://learn.holonet.oasisomniverse.one).
+
 - the Rust integrity and coordinator zomes;
 - the DNA and hApp manifests;
 - a build script;
 - the matching C# HoloNET ORM models.
 
-You describe what you want in C#. STAR writes everything else from its **Holochain 0.7 templates** (`STAR ODK/NextGenSoftware.OASIS.STAR/DNATemplates/RustDNATemplates/Holochain07`), filled by HoloOASIS's template engine. To change what STAR generates, edit the templates; you don't need to recompile anything.
+You describe what you want in C#. STAR writes everything else from its **Holochain 0.7 templates** (for 0.7.0 and 0.7.1) (`STAR ODK/NextGenSoftware.OASIS.STAR/DNATemplates/RustDNATemplates/Holochain07`), filled by HoloOASIS's template engine. To change what STAR generates, edit the templates; you don't need to recompile anything.
 
 What you get:
 
