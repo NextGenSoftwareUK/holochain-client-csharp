@@ -36,7 +36,7 @@ var dna = new HoloNETDNA { EmbeddedHolochainVersion = EmbeddedHolochainVersion.V
 The admin client does the whole Holochain 0.7 setup in one call:
 
 1. Generates an agent key.
-2. Installs the `.happ` (or keeps it if it's already installed).
+2. Installs the `.happ` (or keeps it if it's already installed, when you pass `uninstallhAppIfAlreadyInstalled: false`).
 3. Enables it.
 4. Grants zome-call signing.
 5. Attaches an app interface and issues the app authentication token.
@@ -49,7 +49,7 @@ using NextGenSoftware.Holochain.HoloNET.Client;
 var admin = new HoloNETClientAdmin(new HoloNETDNA { HolochainConductorMode = HolochainConductorModeEnum.UseEmbedded });
 await admin.ConnectAsync();
 
-var app = await admin.InstallEnableSignAttachAndConnectToHappAsync("my-app", @"C:\hApps\my-app.happ", "my-role");
+var app = await admin.InstallEnableSignAttachAndConnectToHappAsync("my-app", @"C:\hApps\my-app.happ", "my-role", uninstallhAppIfAlreadyInstalled: false);
 if (!app.IsAppConnected)
     throw new Exception(app.Message);
 
@@ -61,6 +61,8 @@ if (result.IsError)
 else
     Console.WriteLine(result.ZomeReturnHash); // the new record's ActionHash
 ```
+
+> **Keep the app that's there.** Versions up to and including 4.6.6 delete an app that's already installed, with its agent key and usually its data, unless you pass `uninstallhAppIfAlreadyInstalled: false`. Always pass it. Pass `true` only when you want to start again from nothing.
 
 To use your own conductor (the non-Embedded package), point at its admin port and turn auto-start off:
 
