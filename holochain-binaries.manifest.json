@@ -67,12 +67,6 @@
       "upstreamAsset": "holochain-x86_64-pc-windows-msvc.exe",
       "upstreamRelease": "https://github.com/holochain/holochain/releases/tag/holochain-0.7.0",
       "upstreamUrl": "https://github.com/holochain/holochain/releases/download/holochain-0.7.0/holochain-x86_64-pc-windows-msvc.exe"
-    },
-    {
-      "path": "NextGenSoftware.Holochain.HoloNET.Client/holochain_serialisation_wrapper.dll",
-      "tool": "holochain_serialisation_wrapper",
-      "sha256": "3ada734a67acdcce3188dcc6651f7a1fc181beb1edc21af1c5435843e4724fb3",
-      "note": "Not referenced by any project and not packed into any package. Source and build are not recorded (added before 2024-09-27). Hashed so it cannot change unnoticed; delete it if it is not needed."
     }
   ]
 }
