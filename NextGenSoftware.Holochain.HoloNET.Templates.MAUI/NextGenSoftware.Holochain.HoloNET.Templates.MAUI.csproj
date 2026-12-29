@@ -58,7 +58,6 @@
 	</ItemGroup>
 
 	<ItemGroup>
-	  <MauiAsset Remove="Resources\Raw\holochain.exe" />
 	</ItemGroup>
 
 	<ItemGroup>
@@ -75,13 +74,9 @@
 	</ItemGroup>
 
 	<ItemGroup>
-	  <None Remove="Resources\Raw\holochain.exe" />
 	</ItemGroup>
 
 	<ItemGroup>
-	  <Content Include="Resources\Raw\holochain.exe">
-	    <CopyToOutputDirectory>Always</CopyToOutputDirectory>
-	  </Content>
 	</ItemGroup>
 
 	<ItemGroup>
