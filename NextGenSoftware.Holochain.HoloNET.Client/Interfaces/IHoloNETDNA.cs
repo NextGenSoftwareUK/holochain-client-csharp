@@ -27,6 +27,9 @@ namespace NextGenSoftware.Holochain.HoloNET.Client.Interfaces
         HolochainConductorModeEnum HolochainConductorMode { get; set; }
         HolochainConductorEnum HolochainConductorToUse { get; set; }
         EmbeddedHolochainVersion EmbeddedHolochainVersion { get; set; }
+        bool AutoDownloadConductor { get; set; }
+        string HolochainConductorVersion { get; set; }
+        bool AllowUnverifiedConductorDownload { get; set; }
         ConsoleColor InfoColour { get; set; }
         string InstalledAppId { get; set; }
         string LogFileName { get; set; }
@@ -51,35 +54,24 @@ namespace NextGenSoftware.Holochain.HoloNET.Client.Interfaces
         /// </summary>
         NetworkConfig NetworkConfig { get; set; }
 
-        /// <summary>
-        /// Kitsune2 networking sub-fields of ConductorConfig.network not already covered by
-        /// NetworkConfig (bootstrap/relay URLs, target_arc_factor, advanced kitsune2 JSON;
-        /// signal_url and webrtc_config removed in Holochain 0.7.0). Not yet wired through to any websocket/conductor call.
-        /// </summary>
+        /// <summary>Has no effect: HoloNET never read it.</summary>
+        [Obsolete("Has no effect: HoloNET never read it.")]
         Kitsune2Config Kitsune2Config { get; set; }
 
-        /// <summary>
-        /// QUIC transport configuration. NOT VERIFIED against any real Holochain conductor-facing
-        /// config - kept as a placeholder only; has no effect on conductor behaviour.
-        /// </summary>
+        /// <summary>Has no effect: HoloNET never read it.</summary>
+        [Obsolete("Has no effect: HoloNET never read it.")]
         QUICConfig QUICConfig { get; set; }
 
-        /// <summary>
-        /// Keystore connection configuration, mirroring holochain_conductor_api's KeystoreConfig.
-        /// Not yet wired through to actual conductor config generation/admin API - out of scope here.
-        /// </summary>
+        /// <summary>Has no effect: HoloNET never read it.</summary>
+        [Obsolete("Has no effect: HoloNET never read it.")]
         KeystoreConfig KeystoreConfig { get; set; }
 
-        /// <summary>
-        /// WASM-related configuration. NOT VERIFIED against any real Holochain conductor-facing
-        /// config - kept as a placeholder only; has no effect on conductor behaviour.
-        /// </summary>
+        /// <summary>Has no effect: HoloNET never read it.</summary>
+        [Obsolete("Has no effect: HoloNET never read it.")]
         WASMConfig WASMConfig { get; set; }
 
-        /// <summary>
-        /// HoloNET client-side cache configuration (HoloNET-specific concept, not a Rust mirror).
-        /// Not yet consumed by any caching implementation in HoloNET.
-        /// </summary>
+        /// <summary>Has no effect: HoloNET never read it.</summary>
+        [Obsolete("Has no effect: HoloNET never read it.")]
         CacheConfig CacheConfig { get; set; }
     }
 }

@@ -1,0 +1,65 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-android</TargetFramework>
+    <SupportedOSPlatformVersion>24</SupportedOSPlatformVersion>
+    <OutputType>Exe</OutputType>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <ApplicationId>com.companyname.HoloNETApp</ApplicationId>
+    <ApplicationVersion>1</ApplicationVersion>
+    <ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
+    <!--
+      Enables trim analyzers and full trimming during Release mode.
+      To learn more, see: https://learn.microsoft.com/dotnet/core/deploying/trimming/trimming-options#trimming-granularity
+    -->
+    <TrimMode>full</TrimMode>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- HoloNET: the library chosen with the HoloNET option (api, client, orm or hypernet). HOLONET_PKG_SUFFIX is .Embedded* when the Holochain conductor
+         is bundled in the app (the Conductor option, Windows only) and empty when you run your own conductor. -->
+    <PackageReference Include="NextGenSoftware.Holochain.HoloNET.HOLONET_LIBRARY_IDHOLONET_PKG_SUFFIX" Version="HOLONET_VERSION" />
+    <!--#if (!UseApi)-->
+    <!-- Only for the OASIS hApp (oasis.happ) the demo installs: HoloNET API copies it next to your app. Use your own .happ and drop this. -->
+    <PackageReference Include="NextGenSoftware.Holochain.HoloNET.APIHOLONET_PKG_SUFFIX" Version="HOLONET_VERSION" />
+    <!--#endif-->
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(TargetPlatformIdentifier)' == 'android'">
+    <!-- The Holochain runtime for Android: put the bridge and runtime .aar files in runtime/android (see README.md). The hApp is packed as an Android asset
+         because an Android app cannot read files next to it. -->
+    <AndroidAarLibrary Include="runtime/android/*.aar" />
+    <AndroidJavaLibrary Include="runtime/android/*.jar" />
+    <AndroidAsset Include="$(NuGetPackageRoot)nextgensoftware.holochain.holonet.api/HOLONET_VERSION/content/oasis.happ" Link="oasis.happ"
+                  Condition="Exists('$(NuGetPackageRoot)nextgensoftware.holochain.holonet.api/HOLONET_VERSION/content/oasis.happ')" />
+  </ItemGroup>
+
+  <!-- First build for Android: download the Holochain runtime libraries (about 38 MB) from the android-service-runtime release into runtime/android.
+       Set HoloNETDownloadRuntime=false to skip it and put your own libraries there. -->
+  <PropertyGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">
+    <!-- The Holochain Android runtime libraries need Android 8.1 (API 27) or newer. -->
+    <SupportedOSPlatformVersion>27.0</SupportedOSPlatformVersion>
+  </PropertyGroup>
+  <PropertyGroup>
+    <HoloNETRuntimeDeps Condition="'$(HoloNETRuntimeDeps)' == ''">full</HoloNETRuntimeDeps>
+    <HoloNETRuntimeUrl Condition="'$(HoloNETRuntimeUrl)' == ''">https://github.com/NextGenSoftwareUK/android-service-runtime/releases/download/oasis-holochain-0.7-v1.1.0</HoloNETRuntimeUrl>
+  </PropertyGroup>
+  <Target Name="HoloNETFetchAndroidRuntime" BeforeTargets="ResolveAssemblyReferences;_ResolveAars;_GenerateJavaDesignerForComponent" Condition="'$(TargetPlatformIdentifier)' == 'android' And '$(HoloNETDownloadRuntime)' != 'false' And !Exists('$(MSBuildProjectDirectory)/runtime/android/holochain-service.aar')">
+    <DownloadFile SourceUrl="$(HoloNETRuntimeUrl)/holochain-client.aar" DestinationFolder="$(MSBuildProjectDirectory)/runtime/android" SkipUnchangedFiles="true" />
+    <DownloadFile SourceUrl="$(HoloNETRuntimeUrl)/holochain-service.aar" DestinationFolder="$(MSBuildProjectDirectory)/runtime/android" SkipUnchangedFiles="true" />
+    <DownloadFile SourceUrl="$(HoloNETRuntimeUrl)/holonet-android-bridge.aar" DestinationFolder="$(MSBuildProjectDirectory)/runtime/android" SkipUnchangedFiles="true" />
+    <DownloadFile SourceUrl="$(HoloNETRuntimeUrl)/holochain-android-dependencies.zip" DestinationFolder="$(MSBuildProjectDirectory)/runtime/android/dependencies-zip" SkipUnchangedFiles="true" />
+    <Unzip SourceFiles="$(MSBuildProjectDirectory)/runtime/android/dependencies-zip/holochain-android-dependencies.zip" DestinationFolder="$(MSBuildProjectDirectory)/runtime/android" OverwriteReadOnlyFiles="true" />
+    <!-- MAUI and Uno bring their own AndroidX, Material and Kotlin libraries: keep only the Holochain libraries and JNA, or the duplicates fail the build. -->
+    <ItemGroup Condition="'$(HoloNETRuntimeDeps)' == 'minimal'">
+      <HoloNETDropLib Include="$(MSBuildProjectDirectory)/runtime/android/*.aar;$(MSBuildProjectDirectory)/runtime/android/*.jar"
+                      Exclude="$(MSBuildProjectDirectory)/runtime/android/holochain-*.aar;$(MSBuildProjectDirectory)/runtime/android/holonet-*.aar;$(MSBuildProjectDirectory)/runtime/android/jna-*.aar" />
+    </ItemGroup>
+    <Delete Files="@(HoloNETDropLib)" />
+    <ItemGroup>
+      <AndroidAarLibrary Include="$(MSBuildProjectDirectory)/runtime/android/*.aar" />
+      <AndroidJavaLibrary Include="$(MSBuildProjectDirectory)/runtime/android/*.jar" />
+    </ItemGroup>
+  </Target>
+
+</Project>

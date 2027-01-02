@@ -1,29 +1,33 @@
 # Getting started
 
+**Fastest way:** start from a template. `dotnet new install NextGenSoftware.Holochain.HoloNET.Templates`, then `dotnet new holonet-console -n MyApp` (or `holonet-blazor`, `holonet-wpf`, `holonet-maui`, ...) gives you a project that already runs. See [Templates](templates.md) and the [5-minute tutorial](https://learn.holonet.oasisomniverse.one/tutorials/00-up-and-running-in-5-minutes). The rest of this page is for adding HoloNET to an app you already have.
+
 ## 1. Pick a package
 
 | You want | Package |
 |---|---|
-| HoloNET to start its own Holochain conductor (simplest) | `NextGenSoftware.Holochain.HoloNET.Client.Embedded` (bundles 0.7.1 and 0.7.0) |
-| The same, but a smaller download | `.Client.Embedded.Holochain071` or `.Client.Embedded.Holochain070` |
-| To use a conductor you already run (`hc sandbox`, a launcher, a server) | `NextGenSoftware.Holochain.HoloNET.Client` |
+| HoloNET to start its own Holochain conductor, on any OS (simplest) | `NextGenSoftware.Holochain.HoloNET.Client`: if no conductor is installed it downloads the official one the first time (`AutoDownloadConductor`, see [Where the conductor comes from](conductor.md)) |
+| The same, but it must work offline or never download | `NextGenSoftware.Holochain.HoloNET.Client.Embedded` (bundles 0.7.1 and 0.7.0, Windows; `.Embedded.LinuxX64`, `.LinuxArm64`, `.MacX64` and `.MacArm64` for Linux and macOS) |
+| The same, with a smaller download | `.Client.Embedded.Holochain071` or `.Client.Embedded.Holochain070` |
+| To use a conductor you already run (`hc sandbox`, a launcher, a server) | `NextGenSoftware.Holochain.HoloNET.Client`, with `AutoStartHolochainConductor = false` |
 | Entry models and collections on top | the matching `NextGenSoftware.Holochain.HoloNET.ORM*` variant |
 | Just save and load data | `NextGenSoftware.Holochain.HoloNET.API` |
 | Multiplayer networking | `NextGenSoftware.Holochain.HoloNET.HyperNET` |
-| Everything in one reference (Client, ORM, HyperNET, WEB5 STAR, HoloOASIS) | `NextGenSoftware.Holochain.HoloNET.HDK` |
+| Everything in one reference (Client, ORM, HyperNET) | `NextGenSoftware.Holochain.HoloNET.HDK` |
 
 ```bash
 dotnet add package NextGenSoftware.Holochain.HoloNET.Client.Embedded
 ```
 
-Use one Client/ORM variant per app. They have the same API and namespaces; only the bundled conductor differs.
+Use one variant per app. They have the same API and namespaces; only the bundled conductor differs. Every library comes in the same four variants (none, `.Embedded`, `.Embedded.Holochain071`, `.Embedded.Holochain070`); see [Packages](packages.md) for the full list. `.Embedded` bundles the Windows conductors; Linux and macOS have their own offline packages (`.Embedded.LinuxX64`, `.LinuxArm64`, `.MacX64`, `.MacArm64`, each with `.Holochain071` / `.Holochain070` or both) for the Client, ORM, HyperNET and API. Or use the package with no suffix and HoloNET downloads the conductor.
 
 ## 2. Which Holochain version?
 
-Both are supported and tested on every release.
+All three are supported and tested.
 
 - **0.7.1** is the default, and the one to use for new hApps.
 - **0.7.0** is for hApps built against hdk 0.7.0. A hApp built for 0.7.1 also runs on a 0.7.0 conductor (the OASIS hApp is tested this way).
+- **0.7.3** reopens a conductor with a lot of saved data much faster. It is not in the Embedded packages: set `HolochainConductorVersion = "0.7.3"` and HoloNET downloads it, or run your own. hApps built for 0.7.1 run on it unchanged. Going back from 0.7.3 to an earlier Holochain with the same conductor data has not been tested, so keep a copy of that data before you move up.
 
 With a dual-version Embedded package, choose the version per client:
 
@@ -64,6 +68,8 @@ else
 
 > **Keep the app that's there.** Versions up to and including 4.6.6 delete an app that's already installed, with its agent key and usually its data, unless you pass `uninstallhAppIfAlreadyInstalled: false`. Always pass it. Pass `true` only when you want to start again from nothing.
 
+On an Android phone use the Holochain runtime on the phone (the shared [Holochain Service Runtime](https://github.com/NextGenSoftwareUK/android-service-runtime) or a built-in conductor, as Our World does through the OASIS Edge runtime ([Edge Runtime only](https://github.com/NextGenSoftwareUK/OASIS/releases/tag/OASIS-Edge-Runtime-v1.2.0), [OGEngineClient + Edge](https://github.com/NextGenSoftwareUK/OASIS/releases/tag/OGEngineClient-Edge-v2.1.0), [OGEngineClient + Edge + Unity](https://github.com/NextGenSoftwareUK/OASIS/releases/tag/OASIS-Edge-Unity-v1.1.0), [OGEngineClient RemoteOnly](https://github.com/NextGenSoftwareUK/OASIS/releases/tag/OGEngineClient-RemoteOnly-v2.1.0))); the `holonet-android` template wires it in ([details](templates.md#running-on-mobile-and-in-the-browser)). Android and iOS runtime libraries for apps: [Holochain 0.7 for OASIS: Android + iOS (oasis-holochain-0.7-v1.1.0)](https://github.com/NextGenSoftwareUK/android-service-runtime/releases/tag/oasis-holochain-0.7-v1.1.0) (the templates download the Android ones on the first build).
+
 To use your own conductor (the non-Embedded package), point at its admin port and turn auto-start off:
 
 ```csharp
@@ -96,4 +102,4 @@ var admin = new HoloNETClientAdmin(new HoloNETDNA
 
 ## 6. Logging
 
-HoloNET logs to the console and to `%APPDATA%\NextGenSoftware\HoloNET\Logs`. Set this up with `HoloNETDNA.LogToConsole`, `LogToFile`, `LogPath`, `FileLoggingMode` and `ConsoleLoggingMode`, or pass your own `ILogProvider` to the client's constructor.
+HoloNET logs to the console. Set `HoloNETDNA.LogToFile` to `true` to also log to `%APPDATA%\NextGenSoftware\HoloNET\Logs`. Set this up with `HoloNETDNA.LogToConsole`, `LogToFile`, `LogPath`, `FileLoggingMode` and `ConsoleLoggingMode`, or pass your own `ILogProvider` to the client's constructor.
