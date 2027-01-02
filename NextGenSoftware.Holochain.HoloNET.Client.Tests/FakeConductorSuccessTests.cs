@@ -141,7 +141,7 @@ namespace NextGenSoftware.Holochain.HoloNET.Client.Tests
         {
             Assert.Equal("{\"x\":1}", (await Admin("dump_state", FakeConductor.Ok("state_dumped", "{\"x\":1}"), a => a.DumpStateAsync(Cell))).DumpedStateJSON);
             Assert.Equal("{\"c\":1}", (await Admin("dump_conductor_state", FakeConductor.Ok("conductor_state_dumped", "{\"c\":1}"), a => a.DumpConductorStateAsync())).DumpedStateJSON);
-            await Admin("update_coordinators", FakeConductor.Ok("coordinators_updated", null), a => a.UpdateCoordinatorsAsync(Dna(), new CoordinatorBundle()));
+            await Admin("update_coordinators", FakeConductor.Ok("coordinators_updated", null), a => a.UpdateCoordinatorsAsync(new CellId(Dna(), Agent()), new CoordinatorBundle()));
             await Admin("delete_clone_cell", FakeConductor.Ok("clone_cell_deleted", null), a => a.DeleteCloneCellAsync("app", Cell));
             await Admin("graft_records", FakeConductor.Ok("records_grafted", null), a => a.GraftRecordsAsync(Cell, false, new object[0]));
             await Admin("add_agent_info", FakeConductor.Ok("agent_info_added", null), a => a.AddAgentInfoAsync(new[] { "{}" }));
@@ -158,8 +158,12 @@ namespace NextGenSoftware.Holochain.HoloNET.Client.Tests
                 ["transport_stats"] = new Dictionary<string, object> { ["backend"] = "iroh", ["peer_urls"] = new[] { "ws://a" }, ["connections"] = new object[] { new Dictionary<string, object> { ["pub_key"] = "k", ["send_message_count"] = 1, ["send_bytes"] = 2, ["recv_message_count"] = 3, ["recv_bytes"] = 4, ["opened_at_s"] = 5, ["is_direct"] = true } } },
                 ["blocked_message_counts"] = new Dictionary<string, object>()
             };
-            Assert.Contains("iroh", (await Admin("dump_network_stats", FakeConductor.Ok("network_stats_dumped", stats), a => a.DumpNetworkStatsAsync())).NetworkStatsDumpJSON);
-            Assert.Contains("iroh", (await App("dump_network_stats", FakeConductor.Ok("network_stats_dumped", stats), a => a.DumpNetworkStatsAsync())).NetworkStatsDumpJSON);
+            foreach (var r in new[] { await Admin("dump_network_stats", FakeConductor.Ok("network_stats_dumped", stats), a => a.DumpNetworkStatsAsync()), await App("dump_network_stats", FakeConductor.Ok("network_stats_dumped", stats), a => a.DumpNetworkStatsAsync()) })
+            {
+                Assert.Contains("iroh", r.NetworkStatsDumpJSON);
+                Assert.Equal("iroh", r.NetworkStats.Backend);
+                Assert.Equal((2ul, 4ul), (Assert.Single(r.NetworkStats.Connections).SendBytes, r.NetworkStats.Connections[0].RecvBytes));
+            }
 
             var metrics = new Dictionary<object, object> { [Dna()] = new Dictionary<string, object> { ["fetch_state_summary"] = new Dictionary<string, object>(), ["gossip_state_summary"] = new Dictionary<string, object>(), ["local_agents"] = new object[0] } };
             Assert.Contains("fetch_state_summary", (await Admin("dump_network_metrics", FakeConductor.Ok("network_metrics_dumped", metrics), a => a.DumpNetworkMetricsAsync(Dna(), true))).NetworkMetricsDumpJSON);
